@@ -321,8 +321,7 @@
   border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer;
 }
 .studio-appearance-toggle button:hover { color: var(--text); }
-.studio-appearance-toggle button.on { background: var(--accent); color: #fff; }
-:root[data-theme="dark"] .studio-appearance-toggle button.on { color: #16271c; }
+.studio-appearance-toggle button.on { background: var(--accent); color: var(--on-accent, #fff); }
 @media (max-width: 600px) {
   .studio-appearance-toggle { padding: 2px; }
   .studio-appearance-toggle button { width: 27px; height: 27px; }

@@ -113,9 +113,9 @@
 .tc-tabs { display: flex; gap: 6px; padding: 4px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); width: fit-content; max-width: 100%; overflow-x: auto; }
 .tc-tab { display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-weight: 620; font-size: 14px; cursor: pointer; white-space: nowrap; }
 .tc-tab:hover { color: var(--text); }
-.tc-tab.active { background: var(--accent); color: #fff; }
+.tc-tab.active { background: var(--accent); color: var(--on-accent, #fff); }
 .tc-tab-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--due); color: #fff; font-size: 11px; display: inline-grid; place-items: center; }
-.tc-tab.active .tc-tab-badge { background: #fff; color: var(--accent); }
+.tc-tab.active .tc-tab-badge { background: var(--on-accent, #fff); color: var(--accent); }
 
 .tc-spark { width: 100%; max-width: 360px; height: 40px; }
 .tc-steps { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
@@ -137,7 +137,7 @@
 .tc-depths { display: flex; flex-wrap: wrap; gap: 6px; }
 .tc-depth { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; font-weight: 680; font-size: 13px; border: 1px solid var(--border); color: var(--muted); }
 .tc-depth.passed { background: var(--mine-soft); color: var(--mine); border-color: transparent; }
-.tc-depth.current { background: var(--accent); color: #fff; border-color: transparent; }
+.tc-depth.current { background: var(--accent); color: var(--on-accent, #fff); border-color: transparent; }
 
 .tc-indeterminate { overflow: hidden; }
 .tc-indeterminate > div { width: 35% !important; animation: tc-slide 1.2s ease-in-out infinite; }

@@ -168,7 +168,7 @@ h3 {
 .btn.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent, #fff);
 }
 
 .btn.primary:hover:not(:disabled) {
@@ -656,7 +656,7 @@ cg-container {
 
 .line-move.current {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent, #fff);
 }
 
 .line-move.unsaved {
@@ -666,7 +666,7 @@ cg-container {
 }
 
 .line-move.unsaved.current {
-  color: #fff;
+  color: var(--on-accent, #fff);
 }
 
 .line-move.future {
@@ -1574,7 +1574,7 @@ a.btn {
   padding: 0 4px;
   border-radius: 99px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent, #fff);
   font-size: 10px;
   font-weight: 700;
   line-height: 16px;
@@ -3325,6 +3325,8 @@ html {
   --faint: #8e968e;
   --accent: #416a51;
   --accent-soft: #e2ece2;
+  /* Text on an accent background. */
+  --on-accent: #fff;
   --mine: #3d7854;
   --mine-soft: #e0eee4;
   --opp: #626b7b;
@@ -3349,6 +3351,8 @@ html {
   --faint: #89988e;
   --accent: #a3c9a2;
   --accent-soft: #30463a;
+  /* The accent is light here, so text on it is dark. */
+  --on-accent: #161e1d;
   --mine: #8ac99b;
   --mine-soft: #284334;
   --opp: #b2c0cb;
@@ -3369,8 +3373,6 @@ body {
 h1, h2 { letter-spacing: -.025em; }
 .card { border-radius: var(--radius); }
 .btn { border-radius: 9px; }
-.btn.primary { color: #fff; }
-:root[data-theme="dark"] .btn.primary { color: #14241b; }
 :where(button, input, select, textarea, a):focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;

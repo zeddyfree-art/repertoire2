@@ -41,6 +41,9 @@
 .studio-workspace-train .board-area { padding: 10px; border: 1px solid var(--border); background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); width: fit-content; max-width: 100%; }
 .studio-workspace-build .board-wrap .cg-wrap,
 .studio-workspace-train .board-wrap .cg-wrap { border-radius: 7px; }
+/* The board column holds the whole board card: the board, the eval bar (14px) and its gap (8px),
+   and the card's padding (2 × 10px) and border (2 × 1px). Sized to the board alone, the board spills out of its card. */
+.studio-workspace-build { --board-card: calc(var(--board) + 44px); }
 .studio-workspace-build .board-controls {
   padding: 8px; gap: 6px; border: 1px solid var(--border); border-radius: 14px;
   background: var(--surface); box-shadow: var(--shadow); flex-wrap: wrap; width: 100%;
@@ -59,7 +62,7 @@
 .studio-workspace-build .rep-move { border-radius: 10px; }
 .studio-workspace-build .rep-move:hover { background: var(--accent-soft); }
 .studio-workspace-build .line-bar { border-radius: 12px; }
-.studio-workspace-build .line-move.current { color: var(--accent); font-weight: 750; }
+.studio-workspace-build .line-move.current { font-weight: 750; }
 
 /* Training: focus on the position, with a strong but quiet session card. */
 .studio-workspace-train .today-card,
@@ -114,14 +117,14 @@
 
 @media (min-width: 1101px) {
   .studio-workspace-build { --board: clamp(min(330px, var(--board-hmax, 330px)), min(var(--board-hmax, calc(100vh - 240px)), calc(100vw - 248px - 550px)), 680px); }
-  .studio-workspace-build .build { grid-template-columns: minmax(0,var(--board)) minmax(335px,1fr); }
+  .studio-workspace-build .build { grid-template-columns: minmax(0,var(--board-card)) minmax(335px,1fr); }
   .studio-workspace-train { --board: clamp(min(335px, var(--board-hmax, 335px)), min(var(--board-hmax, calc(100vh - 245px)), calc(100vw - 248px - 515px)), 665px); }
   .studio-workspace-tree .tree-layout { grid-template-columns: minmax(0,1fr) minmax(290px,320px); }
   .studio-workspace-tree .tree-scroll { height: clamp(480px,calc(100vh - 280px),830px); }
 }
 @media (min-width: 901px) and (max-width: 1100px) {
   .studio-workspace-build { --board: min(var(--board-hmax, calc(100vh - 245px)),calc(100vw - 470px),560px); }
-  .studio-workspace-build .build { grid-template-columns: minmax(0,var(--board)) minmax(300px,1fr); gap: 14px; }
+  .studio-workspace-build .build { grid-template-columns: minmax(0,var(--board-card)) minmax(300px,1fr); gap: 14px; }
   .studio-workspace-train { --board: min(var(--board-hmax, calc(100vh - 240px)),calc(100vw - 500px),560px); }
 }
 @media (max-width: 900px) {
