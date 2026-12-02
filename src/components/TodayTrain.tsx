@@ -3,7 +3,7 @@ import { counts } from '../lib/srs';
 import { activeProfile, orderedReps, useApp } from '../lib/store';
 import { saveNow, type SaveResult } from '../lib/sync';
 import { setTraining, type Repertoire } from '../lib/repertoire';
-import { NEW_MISTAKE_CHOICES, NEW_MOVE_CHOICES, frequentMistakes, repTraining, reviewOnlyPlan, todayPlan, trainPrefs, unlearnedMoves, type FrequentMistakesPart, type TodayPart, type TrainPrefs } from '../lib/today';
+import { frequentMistakes, repTraining, reviewOnlyPlan, todayPlan, trainPrefs, unlearnedMoves, type FrequentMistakesPart, type TodayPart, type TrainPrefs } from '../lib/today';
 import { Icon } from './Icon';
 import { LineReviewSession } from './LineReview';
 import { DeckTabs, MistakeSession } from './MistakesTrain';
@@ -18,37 +18,26 @@ export function useTrainPrefs(): [TrainPrefs, (patch: Partial<TrainPrefs>) => vo
   return [prefs, set];
 }
 
-/** One repertoire's session settings: how many new moves a session adds, and whole lines or single cards. Kept with the
- *  repertoire, so each has its own, the same on all your devices. */
-export function RepSessionSettings({ rep, compact = false, showNewLimit = true }: { rep: Repertoire; compact?: boolean; showNewLimit?: boolean }) {
+/** One repertoire's review setting: whole lines or single cards. Kept with the repertoire, the same on all your devices.
+ *  New moves are not a number per session: Learn new moves goes on until you stop. */
+export function RepSessionSettings({ rep, compact = false }: { rep: Repertoire; compact?: boolean }) {
   const [prefs] = useTrainPrefs();
   const own = repTraining(rep, prefs);
-  const set = (patch: { newMoves?: number; wholeLines?: boolean }) =>
+  const set = (patch: { wholeLines?: boolean }) =>
     useApp.getState().updateRep(rep.id, (r) => setTraining(r, patch), 'session settings', { undoable: false });
   return (
-    <div className={compact ? 'row wrap' : 'stack'} style={{ gap: compact ? 10 : 8 }}>
-      {showNewLimit && <div className="row wrap">
-        <span className="muted small">New moves per session</span>
-        {NEW_MOVE_CHOICES.map((n) => (
-          <span key={n} className={`chip ${own.newMoves === n ? 'on' : ''}`} onClick={() => set({ newMoves: n })} title={n === 0 ? 'Only reviews: no new moves' : undefined}>
-            {n}
-          </span>
-        ))}
-      </div>}
-      <label className="row small" style={{ gap: 6, cursor: 'pointer', alignItems: 'flex-start' }}>
-        <input type="checkbox" checked={own.wholeLines} onChange={(e) => set({ wholeLines: e.target.checked })} style={{ marginTop: 2 }} />
-        <span>
-          <b>Play whole lines</b>
-          {!compact && <span className="muted"> — you play all your moves of each line, for the reflex; a move that is not due only counts when you get it wrong.</span>}
-        </span>
-      </label>
-    </div>
+    <label className="row small" style={{ gap: 6, cursor: 'pointer', alignItems: 'flex-start' }}>
+      <input type="checkbox" checked={own.wholeLines} onChange={(e) => set({ wholeLines: e.target.checked })} style={{ marginTop: 2 }} />
+      <span>
+        <b>Play whole lines</b>
+        {!compact && <span className="muted"> — you play all your moves of each line, for the reflex; a move that is not due only counts when you get it wrong.</span>}
+      </span>
+    </label>
   );
 }
 
 /** Today's settings: your mistake cards, and each repertoire's own settings in one place. */
-function TodaySettings({ reps, mistakes }: { reps: Repertoire[]; mistakes: boolean }) {
-  const [prefs, setPrefs] = useTrainPrefs();
+function TodaySettings({ reps }: { reps: Repertoire[] }) {
   return (
     <div className="stack" style={{ gap: 10 }}>
       {reps.map((r) => (
@@ -59,19 +48,9 @@ function TodaySettings({ reps, mistakes }: { reps: Repertoire[]; mistakes: boole
             </b>
             <span className="faint"> · {r.trainDepth ? `up to move ${r.trainDepth}` : 'all moves'} (on its own tab)</span>
           </div>
-          <RepSessionSettings rep={r} compact showNewLimit={false} />
+          <RepSessionSettings rep={r} compact />
         </div>
       ))}
-      {mistakes && (
-        <div className="row wrap">
-          <span className="muted small">New mistake cards per session</span>
-          {NEW_MISTAKE_CHOICES.map((n) => (
-            <span key={n} className={`chip ${prefs.newMistakes === n ? 'on' : ''}`} onClick={() => setPrefs({ newMistakes: n })}>
-              {n}
-            </span>
-          ))}
-        </div>
-      )}
       <div className="small faint">Training style is saved per repertoire. New moves are introduced only from Learn new moves.</div>
     </div>
   );
@@ -192,7 +171,7 @@ export function TodayTrain() {
             Paused, so left out: {paused.map((r) => r.name).join(', ')}.
           </div>
         )}
-        {settings && <TodaySettings reps={reps.filter((r) => !r.paused)} mistakes={myCards && prefs.withMistakes} />}
+        {settings && <TodaySettings reps={reps.filter((r) => !r.paused)} />}
       </div>
       <details className="card card-pad help">
         <summary>
@@ -216,7 +195,7 @@ export function TodayTrain() {
 
 /** A single continuous learning session; unreached cards stay new when Stop is pressed.
  * ReviewSession grades a new card only after it has been taught and recalled. */
-function LearnNewMoves({ repId, onExit }: { repId: string; onExit: () => void }) {
+export function LearnNewMoves({ repId, onExit }: { repId: string; onExit: () => void }) {
   const rep = useApp((s) => s.data.repertoires.find((r) => r.id === repId));
   const [batch, setBatch] = useState(0);
   const [learned, setLearned] = useState(0);

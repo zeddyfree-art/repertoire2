@@ -14,8 +14,9 @@ import {
   setTrainDepth,
   type PathStep,
   type Repertoire,
+  type SrsCard,
 } from '../lib/repertoire';
-import { buildQueue, counts, formatInterval, gradeCard, isLeech, Rating, resetCards, State, type TrainItem } from '../lib/srs';
+import { buildQueue, clearLeech, counts, formatInterval, gradeCard, isLeech, LEECH_CLEAR_STREAK, Rating, resetCards, State, type TrainItem } from '../lib/srs';
 import { activeRep, useApp } from '../lib/store';
 import { saveNow, type SaveResult } from '../lib/sync';
 import { playMoveSound } from '../lib/sound';
@@ -31,10 +32,10 @@ import { DeckTabs, MistakesTrain } from './MistakesTrain';
 import { SavedNote, saveMessage } from './SaveIndicator';
 import { Menu } from './Menu';
 import { repTraining } from '../lib/today';
-import { RepSessionSettings, TodayTrain, useTrainPrefs } from './TodayTrain';
+import { LearnNewMoves, RepSessionSettings, TodayTrain, useTrainPrefs } from './TodayTrain';
 import { PracticeSession } from './PracticeLines';
 
-type Mode = 'review' | 'lines' | 'line-review';
+type Mode = 'review' | 'lines' | 'line-review' | 'learn';
 
 /** Today's session over everything; one repertoire; or the mistakes from your own games. */
 export function TrainView() {
@@ -49,9 +50,9 @@ function RepertoireTrain({ rep }: { rep: Repertoire }) {
   const scope = useApp((s) => s.trainScope);
   const trainFrom = useApp((s) => s.trainFrom);
   const [mode, setMode] = useState<Mode | null>(null);
-  // New moves per session and whole lines: this repertoire's own settings, synced (also used by today's session).
+  // Whole lines or single cards: this repertoire's own setting, synced (also used by today's session).
   const [prefs] = useTrainPrefs();
-  const { newMoves: newLimit, wholeLines } = repTraining(rep, prefs);
+  const { wholeLines } = repTraining(rep, prefs);
   // Freeze the queue when a session starts so grading doesn't reshuffle it.
   const [queue, setQueue] = useState<QItem[]>([]);
 
@@ -81,6 +82,7 @@ function RepertoireTrain({ rep }: { rep: Repertoire }) {
   if (lost) return null;
   if (mode === 'review') return <ReviewSession rep={rep} initial={queue} onExit={() => setMode(null)} />;
   if (mode === 'line-review') return <LineReviewSession rep={rep} items={queue} start={scopePath ?? []} onExit={() => setMode(null)} />;
+  if (mode === 'learn') return <LearnNewMoves repId={rep.id} onExit={() => setMode(null)} />;
   if (mode === 'lines') return <PracticeSession rep={rep} start={scopePath ?? []} onExit={() => setMode(null)} />;
 
   const now = Date.now();
@@ -99,7 +101,8 @@ function RepertoireTrain({ rep }: { rep: Repertoire }) {
   const depth = rep.trainDepth;
 
   const startReview = () => {
-    setQueue(buildQueue(rep, { newLimit, subtreeOf: scopeKeys }).map((i) => ({ ...i, kind: i.isNew ? 'learn' : 'review' })));
+    // Only what is due: new moves come from Learn new moves, as on Today.
+    setQueue(buildQueue(rep, { newLimit: 0, subtreeOf: scopeKeys }).map((i) => ({ ...i, kind: i.isNew ? 'learn' : 'review' })));
     setMode(wholeLines ? 'line-review' : 'review');
   };
 
@@ -116,7 +119,7 @@ function RepertoireTrain({ rep }: { rep: Repertoire }) {
 
   const learnedAny = allBranchEdges.some((e) => rep.cards[edgeId(e.from, e.uci)]?.state !== State.New);
   const leeches = allBranchEdges.filter((e) => isLeech(rep.cards[edgeId(e.from, e.uci)]));
-  const startCount = c.due + Math.min(c.fresh, newLimit);
+  const startCount = c.due;
   return (
     <div style={{ maxWidth: 760, margin: '0 auto' }} className="stack">
       <DeckTabs />
@@ -182,18 +185,22 @@ function RepertoireTrain({ rep }: { rep: Repertoire }) {
             <div className="progress" title="Share of trainable SRS moves reviewed at least once; not a mastery score">
               <div style={{ width: `${(c.learned / Math.max(1, total)) * 100}%` }} />
             </div>
-            {newLimit === 0 && !c.due && c.fresh > 0 && (
-              <div className="help">Nothing to review right now. Choose a number of new moves in the settings below to learn some.</div>
-            )}
+            {!c.due && c.fresh > 0 && <div className="help">Nothing to review right now. Learn new moves to start on the {c.fresh} waiting.</div>}
           </>
         )}
         {allBranchEdges.length > 0 && (
           <div className="train-choices">
             <div className="stack" style={{ gap: 4 }}>
               <button className="btn primary" disabled={rep.paused || !startCount} onClick={startReview}>
-                <Icon name="train" size={16} /> Train ({startCount})
+                <Icon name="train" size={16} /> Review ({startCount})
               </button>
-              <span className="small muted">Reviews and new moves: what you learn becomes cards that come back on schedule.</span>
+              <span className="small muted">Only the moves that are due, on their schedule.</span>
+            </div>
+            <div className="stack" style={{ gap: 4 }}>
+              <button className="btn" disabled={rep.paused || !c.fresh} onClick={() => setMode('learn')}>
+                <Icon name="plus" size={16} /> Learn new moves ({c.fresh})
+              </button>
+              <span className="small muted">New moves three at a time, as long as you like: stop whenever you want.</span>
             </div>
             <div className="stack" style={{ gap: 4 }}>
               <button className="btn" onClick={() => setMode('lines')}>
@@ -208,7 +215,7 @@ function RepertoireTrain({ rep }: { rep: Repertoire }) {
         {allBranchEdges.length > 0 && (
           <details className="advanced">
             <summary className="small muted">
-              Settings · {newLimit} new per session · {wholeLines ? 'whole lines' : 'single cards'} · {depth ? `up to move ${depth}` : 'all moves'}
+              Settings · {wholeLines ? 'whole lines' : 'single cards'} · {depth ? `up to move ${depth}` : 'all moves'}
             </summary>
             <div className="stack" style={{ gap: 12, marginTop: 10 }}>
               {maxMove > 1 && <DepthSetting depth={depth} maxMove={maxMove} total={total} deeper={deeper} onChange={setDepth} />}
@@ -276,7 +283,8 @@ function RepertoireTrain({ rep }: { rep: Repertoire }) {
             <b>Train from here</b> in the tree or on the build board to focus on one branch, for either.
           </div>
           <div>
-            The settings (how many new moves a session adds, whole lines or single cards, and how deep) belong to each
+            <b>Review</b> only asks what is due; <b>Learn new moves</b> introduces new ones three at a time until you stop. The
+            settings (whole lines or single cards, and how deep) belong to each
             repertoire and are the same on all your devices; Today uses each repertoire's own. <b>Train up to move</b> learns a wide repertoire breadth-first: first the opening
             moves of every line, later deeper. Moves beyond it are left out of training (not of practice); the ones you had learned
             keep their schedule and come back when you go deeper.
@@ -537,6 +545,9 @@ export function ReviewSession({ rep, initial, onExit, onDone, practice = false }
   };
 
   const next = () => setIndex((i) => i + 1);
+  /** Changes one card outside a review (the frequent-mistakes count). */
+  const setCard = (id: string, fn: (c: SrsCard) => SrsCard) =>
+    updateRep(rep.id, (r) => (r.cards[id] ? { ...r, cards: { ...r.cards, [id]: fn(r.cards[id]) } } : r), 'frequent mistakes', { undoable: false });
   const proceed = () => {
     setWaiting(false);
     next();
@@ -595,8 +606,49 @@ export function ReviewSession({ rep, initial, onExit, onDone, practice = false }
         info = 'Good. It comes back once more at the end of the session.';
       } else {
         setScore((s) => ({ ...s, good: s.good + 1 }));
-        if (practice) info = 'Correct!';
-        else {
+        if (practice) {
+          info = 'Correct!';
+          // Frequent mistakes: count the right answers in a row; after three, offer to take it off the list.
+          const card = useApp.getState().data.repertoires.find((r) => r.id === rep.id)?.cards[item.id];
+          if (card && isLeech(card) && !hinted) {
+            const streak = (card.leechStreak ?? 0) + 1;
+            setCard(item.id, (c) => ({ ...c, leechStreak: streak }));
+            if (streak >= LEECH_CLEAR_STREAK) {
+              const id = item.id;
+              setMessage(
+                <div className="stack" style={{ gap: 8 }}>
+                  <span>
+                    <b>{streak} times right in a row!</b> Remove it from your frequent mistakes?
+                  </span>
+                  <div className="row wrap">
+                    <button
+                      className="btn sm primary"
+                      onClick={() => {
+                        setCard(id, (c) => clearLeech(c));
+                        showToast('Removed from your frequent mistakes. Its reviews go on as scheduled.');
+                        next();
+                      }}
+                    >
+                      Yes, remove it
+                    </button>
+                    <button
+                      className="btn sm"
+                      onClick={() => {
+                        setCard(id, (c) => ({ ...c, leechStreak: 0 }));
+                        next();
+                      }}
+                    >
+                      No, keep practising
+                    </button>
+                  </div>
+                </div>,
+              );
+              setWords([]);
+              return;
+            }
+            info = `Correct! ${streak} of ${LEECH_CLEAR_STREAK} in a row.`;
+          }
+        } else {
           const due = grade(hinted ? Rating.Hard : Rating.Good);
           info = `Correct! Next review in ${formatInterval(due - Date.now())}.`;
         }
@@ -614,6 +666,7 @@ export function ReviewSession({ rep, initial, onExit, onDone, practice = false }
       setPhase('bad');
       if (!mistake && (item.kind === 'review' || item.kind === 'test')) {
         if (!practice) grade(Rating.Again);
+        else setCard(item.id, (c) => (c.leechStreak ? { ...c, leechStreak: 0 } : c));
         setScore((s) => ({ ...s, bad: s.bad + 1 }));
         setQueue((q) => [...q, { ...item, kind: 'retry' }]);
         const card = useApp.getState().data.repertoires.find((r) => r.id === rep.id)?.cards[item.id];

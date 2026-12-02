@@ -5,10 +5,9 @@ import { nullMoveKey } from '../lib/analyzer';
 import { isGoodToo } from '../lib/checkMove';
 import { cardThemes, explainCard, mistakeCounts, mistakeQueue, mistakesToPgn, themeCounts, type MistakeCard } from '../lib/mistakes';
 import { downloadText } from '../lib/download';
-import { formatInterval, Rating } from '../lib/srs';
+import { formatInterval, Rating, State } from '../lib/srs';
 import { activeRep, useApp } from '../lib/store';
 import { useTodayPlan } from '../lib/today';
-import { useTrainPrefs } from './TodayTrain';
 import { THEME_ADVICE, THEME_NAMES } from '../lib/themes';
 import { saveNow, type SaveResult } from '../lib/sync';
 import { shuffle } from '../lib/random';
@@ -56,10 +55,6 @@ export function MistakesTrain() {
   const cards = useMyMistakes();
   const setView = useApp((s) => s.setView);
   const [session, setSession] = useState<MistakeCard[] | null>(null);
-  // New cards per session: the player's choice, synced (shared with today's session).
-  const [prefs, setPrefs] = useTrainPrefs();
-  const newLimit = prefs.newMistakes;
-  const setNewLimit = (n: number) => setPrefs({ newMistakes: n });
   const [showAll, setShowAll] = useState(false);
   const themes = useMemo(() => [...themeCounts(cards)].sort((a, b) => b[1] - a[1]), [cards]);
 
@@ -96,30 +91,18 @@ export function MistakesTrain() {
                 <span>learned</span>
               </div>
             </div>
+            {!c.due && c.fresh > 0 && <div className="help">Nothing to review right now. Learn new cards to start on the {c.fresh} waiting.</div>}
             <div className="row wrap">
-              <span className="muted">New cards per session</span>
-              {[0, 5, 10, 20].map((n) => (
-                <span
-                  key={n}
-                  className={`chip ${newLimit === n ? 'on' : ''}`}
-                  onClick={() => setNewLimit(n)}
-                  title={n === 0 ? 'Only reviews: no new cards this session' : undefined}
-                >
-                  {n}
-                </span>
-              ))}
-              {newLimit === 0 && <span className="small muted">only reviews</span>}
-            </div>
-            {newLimit === 0 && !c.due && c.fresh > 0 && (
-              <div className="help">Nothing to review right now. Choose a number of new cards to start on some.</div>
-            )}
-            <div className="row wrap">
+              <button className="btn primary" disabled={!c.due} onClick={() => setSession(mistakeQueue(cards, 0))}>
+                <Icon name="train" size={16} /> Review ({c.due})
+              </button>
               <button
-                className="btn primary"
-                disabled={!(c.due + Math.min(c.fresh, newLimit))}
-                onClick={() => setSession(mistakeQueue(cards, newLimit))}
+                className="btn"
+                disabled={!c.fresh}
+                onClick={() => setSession(mistakeQueue(cards, Infinity).filter((m) => m.card.state === State.New))}
+                title="New cards, the most important first, as long as you like: what you stop before stays new"
               >
-                <Icon name="train" size={16} /> Start ({c.due + Math.min(c.fresh, newLimit)})
+                <Icon name="plus" size={16} /> Learn new ({c.fresh})
               </button>
               <button className="btn" onClick={() => setSession(shuffle(cards))} title="All your mistake cards, due or not">
                 <Icon name="target" size={16} /> Drill all ({cards.length})

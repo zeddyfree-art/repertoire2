@@ -118,8 +118,21 @@ test('Home and Today offer warned repertoire moves before they are due without c
   await expect(page.getByRole('heading', { name: 'Frequent mistakes practised' })).toBeVisible();
   await page.getByRole('button', { name: 'Back to Today' }).click();
   await expect(page.getByRole('button', { name: 'Review (0)' })).toBeDisabled();
+  // Right twice more in a row: the app offers to take it off the list.
   await page.getByRole('button', { name: 'Practise frequent mistakes (1)' }).click();
   await expect(page.getByRole('button', { name: 'Hint' })).toBeEnabled();
-  await page.getByRole('button', { name: 'Stop' }).click();
-  expect(await savedCards(false)).toEqual(before);
+  await move(page, 'e2', 'e4');
+  await page.getByRole('button', { name: 'Back to Today' }).click();
+  await page.getByRole('button', { name: 'Practise frequent mistakes (1)' }).click();
+  await expect(page.getByRole('button', { name: 'Hint' })).toBeEnabled();
+  await move(page, 'e2', 'e4');
+  await expect(page.getByText('3 times right in a row!')).toBeVisible();
+  await page.getByRole('button', { name: 'Yes, remove it' }).click();
+  await page.getByRole('button', { name: 'Back to Today' }).click();
+  await expect(page.getByRole('button', { name: 'Practise frequent mistakes (0)' })).toBeDisabled();
+  // The schedule itself is untouched: only the list.
+  const after = (await savedCards(false)) as Record<string, Record<string, unknown>>;
+  const strip = (cards: Record<string, Record<string, unknown>>) =>
+    Object.fromEntries(Object.entries(cards).map(([k, c]) => [k, { ...c, leechBase: undefined, leechStreak: undefined, changedAt: undefined }]));
+  expect(strip(after)).toEqual(strip(before as Record<string, Record<string, unknown>>));
 });

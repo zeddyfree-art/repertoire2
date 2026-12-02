@@ -15,6 +15,15 @@ export interface ChangelogEntry {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.7.0',
+    date: '2026-12-02',
+    items: [
+      'Practise frequent mistakes: right three times in a row, and the app asks whether to take the move off the list. Its reviews go on as scheduled; it comes back on the list only after as many misses again.',
+      'One way to learn new moves everywhere: on a repertoire’s own tab now Review (only what is due) and Learn new moves (three at a time, until you stop), as on Today. The old “new moves per session” numbers are gone.',
+      'Mistake cards the same way: Review and Learn new, instead of a number of new cards per session.',
+    ],
+  },
+  {
     version: '1.6.0',
     date: '2026-12-01',
     items: [
