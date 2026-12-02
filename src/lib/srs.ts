@@ -25,7 +25,15 @@ function toStored(card: Card): SrsCard {
 /** A card you have missed this many times (after learning it) is a "leech", as Anki calls it: more of the same
  *  reviews rarely help; a note, playing the position, or a simpler line does. */
 export const LEECH_LAPSES = 4;
-export const isLeech = (c: SrsCard | undefined) => !!c && c.lapses >= LEECH_LAPSES;
+export const isLeech = (c: SrsCard | undefined) => !!c && c.lapses - (c.leechBase ?? 0) >= LEECH_LAPSES;
+
+/** Right this many times in a row in "Practise frequent mistakes": the app offers to take it off that list. */
+export const LEECH_CLEAR_STREAK = 3;
+
+/** Off the frequent-mistakes list (it comes back after another LEECH_LAPSES misses); its schedule stays as it is. */
+export function clearLeech(c: SrsCard, now = Date.now()): SrsCard {
+  return { ...c, leechBase: c.lapses, leechStreak: 0, changedAt: now };
+}
 
 export function newCard(now = Date.now()): SrsCard {
   return toStored(createEmptyCard(new Date(now)));
@@ -39,7 +47,11 @@ export function resetCards(rep: Repertoire, ids?: Set<string>, now = Date.now())
 }
 
 export function gradeCard(card: SrsCard, grade: Grade, now = Date.now()): SrsCard {
-  return toStored(scheduler.next({ ...card, last_review: card.last_review ?? null }, now, grade).card);
+  const next = toStored(scheduler.next({ ...card, last_review: card.last_review ?? null }, now, grade).card);
+  // What the frequent-mistakes list keeps goes along; a miss starts the run of right answers again.
+  if (card.leechBase !== undefined) next.leechBase = card.leechBase;
+  if (card.leechStreak && grade !== Rating.Again) next.leechStreak = card.leechStreak;
+  return next;
 }
 
 /** Makes sure every one of your moves has a card, and removes cards for moves that are gone. */

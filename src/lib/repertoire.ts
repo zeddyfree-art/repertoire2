@@ -24,6 +24,10 @@ export interface SrsCard {
   lapses: number;
   state: number;
   last_review?: number;
+  /** Lapses when you took it off the frequent-mistakes list: it counts as one again after that many more misses. */
+  leechBase?: number;
+  /** Right first time in a row in "Practise frequent mistakes". */
+  leechStreak?: number;
   /** Set when the card is changed other than by a review (a reset, or an undo of one), so that change wins when two
    *  devices are merged; otherwise the later review wins. */
   changedAt?: number;
