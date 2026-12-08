@@ -16,6 +16,7 @@ import {
 import type { RepMove } from '../lib/repertoire';
 import { useApp, type Profile } from '../lib/store';
 import { Icon } from './Icon';
+import { lang, rich, t, useLang } from '../lib/i18n';
 
 interface Props {
   positionKey: string;
@@ -41,6 +42,7 @@ export function isGapMove(m: ExplorerMove, total: number, ctx: { oppToMove: bool
 }
 
 export function ExplorerPanel({ positionKey, result, db, profile, repSide, repMoves, gapShare, reach, onPlay, onAdd, onHover }: Props) {
+  useLang();
   const updateProfile = useApp((s) => s.updateProfile);
   const setView = useApp((s) => s.setView);
   const [showFilters, setShowFilters] = useState(false);
@@ -52,24 +54,24 @@ export function ExplorerPanel({ positionKey, result, db, profile, repSide, repMo
 
   const filterSummary =
     db === 'masters'
-      ? 'Master games (2200+ OTB)'
-      : `${profile.ratings.length ? summarizeRatings(profile.ratings) : 'All ratings'} · ${
-          profile.speeds.length ? profile.speeds.map((s) => SPEED_LABELS[s as keyof typeof SPEED_LABELS]).join(', ') : 'all time controls'
+      ? t('xp.masters')
+      : `${profile.ratings.length ? summarizeRatings(profile.ratings) : t('xp.allRatings')} · ${
+          profile.speeds.length ? profile.speeds.map((s) => SPEED_LABELS[s as keyof typeof SPEED_LABELS]).join(', ') : t('xp.allSpeeds')
         }`;
+  const side = t(repSide === 'white' ? 'side.white' : 'side.black');
 
   if (error instanceof AuthRequiredError) {
     return (
       <div className="notice stack">
         <div>
-          <b>Connect your Lichess account</b> to use the database. Since 2026 Lichess requires a (free) login for it; your
-          password never reaches this app.
+          {rich('xp.connect')}
         </div>
         <div className="row">
           <button className="btn primary" onClick={() => startLogin()}>
-            Log in with Lichess
+            {t('st.login')}
           </button>
           <button className="btn ghost" onClick={() => setView('settings')}>
-            Or paste a token…
+            {t('xp.orToken')}
           </button>
         </div>
       </div>
@@ -81,13 +83,13 @@ export function ExplorerPanel({ positionKey, result, db, profile, repSide, repMo
   return (
     <div className="stack" style={{ gap: 8 }}>
       <div className="row">
-        <button className="btn sm ghost" onClick={() => setShowFilters((v) => !v)} title="Change filters">
+        <button className="btn sm ghost" onClick={() => setShowFilters((v) => !v)} title={t('xp.filters')}>
           <Icon name="settings" size={14} />
           <span className="muted">{filterSummary}</span>
         </button>
         <span className="spacer" />
-        {loading && <span className="faint small">loading…</span>}
-        {data && <span className="faint small num">{total.toLocaleString('en-US')} games</span>}
+        {loading && <span className="faint small">{t('xp.loading')}</span>}
+        {data && <span className="faint small num">{t('xp.games', { n: total.toLocaleString(lang()) })}</span>}
       </div>
 
       {showFilters && db === 'lichess' && (
@@ -115,26 +117,25 @@ export function ExplorerPanel({ positionKey, result, db, profile, repSide, repMo
             ))}
           </div>
           <div className="help">
-            Rating = average of both players. These filters belong to the profile <b>{profile.name}</b> and are also used
-            by the gap check.
+            {rich('xp.filterHelp', { name: profile.name })}
           </div>
         </div>
       )}
 
       {error && <div className="notice error">{error.message}</div>}
 
-      {data && !data.moves.length && <div className="empty">No games in this position with these filters.</div>}
+      {data && !data.moves.length && <div className="empty">{t('xp.none')}</div>}
 
       {data && data.moves.length > 0 && (
         <table className="explorer-table">
           <thead>
             <tr>
-              <th>Move</th>
-              <th>Played</th>
+              <th>{t('xp.move')}</th>
+              <th>{t('xp.played')}</th>
               <th className="col-games" style={{ textAlign: 'right' }}>
-                Games
+                {t('xp.gamesCol')}
               </th>
-              <th>White · draw · black</th>
+              <th>{t('xp.wdl')}</th>
               <th />
             </tr>
           </thead>
@@ -166,7 +167,7 @@ export function ExplorerPanel({ positionKey, result, db, profile, repSide, repMo
                   </td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                     {inRep ? (
-                      <span className="badge mine" title="In your repertoire">
+                      <span className="badge mine" title={t('xp.inRep')}>
                         <Icon name="check" size={12} />
                       </span>
                     ) : (
@@ -174,16 +175,14 @@ export function ExplorerPanel({ positionKey, result, db, profile, repSide, repMo
                         {isGap && (
                           <span
                             className="badge gap"
-                            title={`Played in ${formatPct(share)} of the games here${
-                              reach ? `; about ${formatPct(reach * share)} of all your games with ${repSide} (this move order)` : ''
-                            }`}
+                            title={`${t('xp.playedIn', { pct: formatPct(share) })}${reach ? t('xp.playedReach', { pct: formatPct(reach * share), side }) : ''}`}
                           >
-                            gap
+                            {t('xp.gap')}
                           </span>
                         )}{' '}
                         <button
                           className="btn sm icon ghost"
-                          title="Add to repertoire"
+                          title={t('xp.add')}
                           onClick={(e) => {
                             e.stopPropagation();
                             onAdd(m.san);
@@ -202,9 +201,7 @@ export function ExplorerPanel({ positionKey, result, db, profile, repSide, repMo
       )}
       {data && data.moves.length > 0 && oppToMove && reach !== undefined && reach !== null && db === 'lichess' && (
         <div className="small faint">
-          You reach this position in about <b>{formatPct(reach)}</b> of your games with {repSide} (along this move order), so a
-          reply played here in {formatPct(gapShare)} is about {formatPct(reach * gapShare)} of them. The Check counts gaps by that
-          share of all your games.
+          {rich('xp.reach', { reach: formatPct(reach), side, share: formatPct(gapShare), part: formatPct(reach * gapShare) })}
         </div>
       )}
     </div>
@@ -212,12 +209,12 @@ export function ExplorerPanel({ positionKey, result, db, profile, repSide, repMo
 }
 
 function Wdl({ m }: { m: ExplorerMove }) {
-  const t = totalGames(m) || 1;
-  const w = (m.white / t) * 100;
-  const d = (m.draws / t) * 100;
-  const b = (m.black / t) * 100;
+  const all = totalGames(m) || 1;
+  const w = (m.white / all) * 100;
+  const d = (m.draws / all) * 100;
+  const b = (m.black / all) * 100;
   return (
-    <div className="wdl num" title={`White ${w.toFixed(0)}% · draw ${d.toFixed(0)}% · black ${b.toFixed(0)}%`}>
+    <div className="wdl num" title={t('xp.wdlTitle', { w: w.toFixed(0), d: d.toFixed(0), b: b.toFixed(0) })}>
       <div className="w" style={{ width: `${w}%` }}>
         {w >= 14 ? `${w.toFixed(0)}%` : ''}
       </div>

@@ -2,6 +2,8 @@
 // A NAG belongs to the move it follows, like a comment. Numbers 1-6 rate the move, 10-19 rate the position
 // after it; the rest are kept and written back as they are.
 
+import { t, type MessageKey } from './i18n';
+
 export interface Nag {
   symbol: string;
   text: string;
@@ -54,8 +56,10 @@ export const isMoveNag = (n: number) => n >= 1 && n <= 6;
 export const isPositionNag = (n: number) => n >= 10 && n <= 19;
 const sameKind = (a: number, b: number) => (isMoveNag(a) && isMoveNag(b)) || (isPositionNag(a) && isPositionNag(b));
 
+/** The symbol and, in the app's language, what it means. */
 export function nagInfo(n: number): Nag {
-  return NAGS[n] ?? { symbol: `$${n}`, text: `Annotation $${n}` };
+  const nag = NAGS[n];
+  return nag ? { symbol: nag.symbol, text: t(`nag.${n}` as MessageKey) } : { symbol: `$${n}`, text: t('nag.other', { n }) };
 }
 
 /** Whatever a PGN or stored data offers, reduced to valid NAG numbers (1-255, no duplicates, sorted). */

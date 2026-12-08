@@ -7,14 +7,19 @@ import { train } from './messages/train';
 import { home } from './messages/home';
 import { settings } from './messages/settings';
 import { legacy } from './messages/legacy';
+import { build } from './messages/build';
+import { nags } from './messages/nags';
+import { explorer } from './messages/explorer';
+import { tree } from './messages/tree';
 
-const parts: Record<string, Record<string, Entry>> = { core, train, home, settings, legacy };
+const parts: Record<string, Record<string, Entry>> = { core, train, home, settings, legacy, build, nags, explorer, tree };
 
 /** The placeholders and marks of a text, to compare languages. */
 const shape = (s: string) => ({
   vars: [...new Set([...s.matchAll(/\{(\w+)/g)].map((m) => m[1]))].sort(),
   bold: s.split('<b>').length - 1,
   italic: s.split('<i>').length - 1,
+  keys: s.split('<k>').length - 1,
 });
 
 /** Rendered text of rich() output, with bold as **…**. */

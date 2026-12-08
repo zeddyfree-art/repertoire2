@@ -5,13 +5,17 @@ import { train } from './messages/train';
 import { home } from './messages/home';
 import { settings } from './messages/settings';
 import { legacy } from './messages/legacy';
+import { build } from './messages/build';
+import { nags } from './messages/nags';
+import { explorer } from './messages/explorer';
+import { tree } from './messages/tree';
 
 // The app's language. UK English is the text the app is written in; every text has its Spanish and Dutch next to it
 // (src/lib/messages/), so the compiler refuses a text without them. US English only differs where it is spelled
 // differently.
 //
 // To translate more: add the texts to a file in src/lib/messages/ (one per part of the app) and show them with
-// t('key') for plain text or rich('key') for text with <b>, <i> or parts that are themselves elements.
+// t('key') for plain text or rich('key') for text with <b>, <i>, <k> (a key) or parts that are themselves elements.
 
 export type Lang = 'en-GB' | 'en-US' | 'es' | 'nl';
 export const LANGS: { id: Lang; name: string }[] = [
@@ -21,7 +25,7 @@ export const LANGS: { id: Lang; name: string }[] = [
   { id: 'nl', name: 'Nederlands' },
 ];
 
-const MESSAGES = { ...core, ...train, ...home, ...settings, ...legacy } satisfies Record<string, Entry>;
+const MESSAGES = { ...core, ...train, ...home, ...settings, ...legacy, ...build, ...nags, ...explorer, ...tree } satisfies Record<string, Entry>;
 export type MessageKey = keyof typeof MESSAGES;
 
 const KEY = 'repertoire2-language';
@@ -82,7 +86,7 @@ function raw(key: MessageKey, language: Lang): string {
   return e.en;
 }
 
-const TOKEN = /<b>|<\/b>|<i>|<\/i>|\{(\w+)(?:\|([^|}]*)\|([^}]*))?\}/g;
+const TOKEN = /<[bik]>|<\/[bik]>|\{(\w+)(?:\|([^|}]*)\|([^}]*))?\}/g;
 
 /** The text for a key in the current language, with {name} and {n|one|other} filled in. Bold and italic marks are left out. */
 export function t(key: MessageKey, vars?: Record<string, string | number>, language: Lang = current): string {
@@ -107,12 +111,14 @@ export function rich(key: MessageKey, vars?: Record<string, ReactNode>, language
     if (m.index > last) top.push(text.slice(last, m.index));
     last = m.index + m[0].length;
     const [tok, name, one, other] = m;
-    if (tok === '<b>' || tok === '<i>') {
+    if (tok.length === 3 && tok[0] === '<') {
       tags.push(tok[1]);
       stack.push([]);
-    } else if (tok === '</b>' || tok === '</i>') {
+    } else if (tok[1] === '/') {
       const children = stack.pop()!;
-      stack[stack.length - 1].push(createElement(tags.pop()!, { key: n++ }, ...children));
+      const tag = tags.pop()!;
+      // <k> is a key on the keyboard.
+      stack[stack.length - 1].push(tag === 'k' ? createElement('span', { key: n++, className: 'kbd' }, ...children) : createElement(tag, { key: n++ }, ...children));
     } else if (one !== undefined) {
       top.push(vars?.[name] === 1 ? one : (other ?? ''));
     } else {

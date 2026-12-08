@@ -1,6 +1,6 @@
 // Lichess connection: Opening Explorer (needs a token since 2026), cloud evaluations
 // (anonymous), and "Login with Lichess" via OAuth PKCE (no app registration needed).
-import { localized } from './i18n';
+import { localized, t } from './i18n';
 import { createStore, get, getMany, set } from 'idb-keyval';
 
 export const EXPLORER = 'https://explorer.lichess.org';
@@ -56,7 +56,7 @@ export function setToken(token: string | null, user?: string | null) {
 /** Checks a token against /api/account and returns the username. */
 export async function verifyToken(token: string): Promise<string> {
   const res = await fetch(`${LICHESS}/api/account`, { headers: { Authorization: `Bearer ${token}` } });
-  if (!res.ok) throw new Error(res.status === 401 ? 'Token invalid or revoked' : `Lichess responded ${res.status}`);
+  if (!res.ok) throw new Error(res.status === 401 ? t('lc.tokenInvalid') : t('lc.responded', { status: res.status }));
   const json = await res.json();
   return json.username as string;
 }
@@ -97,10 +97,10 @@ export async function completeLoginIfRedirected(): Promise<string | null> {
   const error = url.searchParams.get('error');
   if (!code && !error) return null;
   history.replaceState(null, '', redirectUri() + url.hash);
-  if (error) throw new Error(`Login cancelled (${error})`);
+  if (error) throw new Error(t('lc.cancelled', { error }));
   const saved = JSON.parse(sessionStorage.getItem(PKCE_KEY) ?? 'null');
   sessionStorage.removeItem(PKCE_KEY);
-  if (!saved || saved.state !== state) throw new Error('Login failed (state mismatch)');
+  if (!saved || saved.state !== state) throw new Error(t('lc.mismatch'));
   const res = await fetch(`${LICHESS}/api/token`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -112,7 +112,7 @@ export async function completeLoginIfRedirected(): Promise<string | null> {
       client_id: CLIENT_ID,
     }),
   });
-  if (!res.ok) throw new Error(`Could not obtain token (${res.status})`);
+  if (!res.ok) throw new Error(t('lc.noToken', { status: res.status }));
   const { access_token } = await res.json();
   const user = await verifyToken(access_token);
   setToken(access_token, user);
@@ -147,13 +147,13 @@ function enqueue<T>(fn: () => Promise<T>): Promise<T> {
 
 export class AuthRequiredError extends Error {
   constructor() {
-    super('The Lichess Opening Explorer requires you to log in with a (free) Lichess account.');
+    super(t('lc.auth'));
   }
 }
 
 export class RateLimitError extends Error {
   constructor() {
-    super('Lichess asks us to slow down (too many requests). Try again in a minute.');
+    super(t('lc.slow'));
   }
 }
 
@@ -254,14 +254,14 @@ export function fetchExplorer(q: ExplorerQuery): Promise<ExplorerResult> {
         if (q.speeds.length) params.set('speeds', q.speeds.join(','));
       }
       const res = await fetch(`${EXPLORER}/${q.db}?${params}`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {
-        throw new Error('Could not reach the Lichess database. Check your internet connection.');
+        throw new Error(t('lc.noDb'));
       });
       if (res.status === 401 || res.status === 403) throw new AuthRequiredError();
       if (res.status === 429) {
         pausedUntil = Date.now() + 60_000;
         throw new RateLimitError();
       }
-      if (!res.ok) throw new Error(`Opening Explorer: error ${res.status}`);
+      if (!res.ok) throw new Error(t('lc.explorer', { status: res.status }));
       const json = await res.json();
       return {
         white: json.white,
@@ -305,14 +305,14 @@ export function fetchCloudEval(fen: string, multiPv = 3): Promise<CloudEval | nu
     enqueue(async () => {
       const params = new URLSearchParams({ fen, multiPv: String(multiPv) });
       const res = await fetch(`${LICHESS}/api/cloud-eval?${params}`).catch(() => {
-        throw new Error('Could not reach Lichess.');
+        throw new Error(t('lc.noLichess'));
       });
       if (res.status === 404) return null;
       if (res.status === 429) {
         pausedUntil = Date.now() + 60_000;
         throw new RateLimitError();
       }
-      if (!res.ok) throw new Error(`Cloud eval: error ${res.status}`);
+      if (!res.ok) throw new Error(t('lc.cloud', { status: res.status }));
       const json = await res.json();
       return { depth: json.depth, knodes: json.knodes, pvs: json.pvs } as CloudEval;
     }),
@@ -344,7 +344,7 @@ export function pickRating(perfs: Perfs): LichessRating | null {
 export async function fetchLichessRating(username: string): Promise<LichessRating | null> {
   const res = await fetch(`${LICHESS}/api/user/${encodeURIComponent(username)}`, { headers: { Accept: 'application/json' } });
   if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`Lichess answered ${res.status}`);
+  if (!res.ok) throw new Error(t('lc.answered', { status: res.status }));
   const json = (await res.json()) as { perfs?: Perfs; disabled?: boolean };
   return json.disabled ? null : pickRating(json.perfs ?? {});
 }
