@@ -3,9 +3,10 @@ import type { Side } from '../lib/chess';
 import { inPlay } from '../lib/repertoire';
 import { ALL_IN_PLAY, useRepScope, useScopeOf } from '../lib/repScope';
 import { useApp } from '../lib/store';
+import { t } from '../lib/i18n';
 
 /** Check against all your repertoires in play, or one of them (the same choice everywhere, see repScope.ts). */
-export function RepScopePicker({ profileId, side, label = 'Check against' }: { profileId: string; side?: Side; label?: string }) {
+export function RepScopePicker({ profileId, side, label }: { profileId: string; side?: Side; label?: string }) {
   const all = useApp((s) => s.data.repertoires);
   const scope = useScopeOf(profileId);
   const setScope = useRepScope((s) => s.set);
@@ -14,15 +15,15 @@ export function RepScopePicker({ profileId, side, label = 'Check against' }: { p
   const value = scope === ALL_IN_PLAY || reps.some((r) => r.id === scope) ? scope : ALL_IN_PLAY;
   return (
     <label className="row small rep-scope" style={{ gap: 6 }}>
-      <span className="muted">{label}</span>
+      <span className="muted">{label ?? t('rs.check')}</span>
       <select className="input sm" value={value} onChange={(e) => setScope(profileId, e.target.value)}>
         <option value={ALL_IN_PLAY}>
-          All in play ({playing} {playing === 1 ? 'repertoire' : 'repertoires'})
+          {t('rs.allInPlay', { n: playing })}
         </option>
         {reps.map((r) => (
           <option key={r.id} value={r.id}>
-            {r.name} ({r.side === 'white' ? 'White' : 'Black'}
-            {inPlay(r) ? '' : ', study'})
+            {r.name} ({t(r.side === 'white' ? 'hv.white' : 'hv.black')}
+            {inPlay(r) ? '' : t('rs.study')})
           </option>
         ))}
       </select>

@@ -4,6 +4,7 @@
 import { parseComment, parsePgn, type Game, type PgnNodeData } from 'chessops/pgn';
 import { START_KEY, playSan, type PlayedMove, type Side } from './chess';
 import type { GameAnalysis } from './analysis';
+import { localized, t, type MessageKey } from './i18n';
 
 export type GameResult = '1-0' | '0-1' | '1/2-1/2' | '*';
 export type GameSpeed = 'ultraBullet' | 'bullet' | 'blitz' | 'rapid' | 'classical' | 'correspondence';
@@ -70,14 +71,8 @@ export interface GamesData {
 
 export const EMPTY_GAMES: GamesData = { version: 1, games: [], deleted: {} };
 
-export const SPEED_NAMES: Record<GameSpeed, string> = {
-  ultraBullet: 'UltraBullet',
-  bullet: 'Bullet',
-  blitz: 'Blitz',
-  rapid: 'Rapid',
-  classical: 'Classical',
-  correspondence: 'Daily',
-};
+/** Lichess' speed names, in the app's language. */
+export const SPEED_NAMES = localized<GameSpeed>('gspeed');
 
 export const gameId = (profileId: string, sourceId: string) => `${profileId}|${sourceId}`;
 
@@ -114,9 +109,16 @@ export function formatDate(t: number): string {
 }
 
 /** "vs Kierkov1954 (1267) · 8 Sep 2026" */
+const TERMINATIONS = new Set(['Normal', 'Checkmate', 'Resignation', 'Stalemate', 'Left the game', 'Draw', 'Time forfeit', 'Cheat detected', 'Variant ending', 'Unknown', 'Abandoned', 'Unfinished', 'Insufficient material', 'Threefold repetition', 'Rules infraction']);
+
+/** How a game ended, in the app's language when it is one of the usual (English) words of Lichess or a PGN file. */
+export function terminationName(termination: string): string {
+  return TERMINATIONS.has(termination) ? t(`term.${termination}` as MessageKey) : termination;
+}
+
 export function gameLabel(g: PlayedGame): string {
   const opp = opponentOf(g);
-  return `vs ${opp.name}${opp.elo ? ` (${opp.elo})` : ''} · ${formatDate(g.playedAt)}`;
+  return t('gm.vs', { name: `${opp.name}${opp.elo ? ` (${opp.elo})` : ''}`, date: formatDate(g.playedAt) });
 }
 
 /** Lichess' speed categories from a PGN TimeControl ("600+5", "1/259200" for daily, "-" for none). */
@@ -212,22 +214,22 @@ const RESULTS: GameResult[] = ['1-0', '0-1', '1/2-1/2', '*'];
 function fromPgnGame(g: Game<PgnNodeData>): PgnGame | string {
   const h = g.headers;
   const variant = (h.get('Variant') ?? 'standard').toLowerCase();
-  if (variant !== 'standard' && variant !== 'from position') return 'other chess variants';
-  if (h.get('FEN') || h.get('SetUp') === '1') return 'not from the starting position';
+  if (variant !== 'standard' && variant !== 'from position') return t('skip.variant');
+  if (h.get('FEN') || h.get('SetUp') === '1') return t('skip.position');
 
   const moves: string[] = [];
   const clocks: (number | null)[] = [];
   let key = START_KEY;
   for (const node of g.moves.mainline()) {
     const m = playSan(key, node.san);
-    if (!m) return moves.length ? 'an illegal move' : 'no moves';
+    if (!m) return moves.length ? t('skip.illegal') : t('skip.noMoves');
     moves.push(m.san);
     key = m.to;
     let clock: number | null = null;
     for (const c of node.comments ?? []) clock = parseComment(c).clock ?? clock;
     clocks.push(clock);
   }
-  if (moves.length < 2) return 'fewer than two moves';
+  if (moves.length < 2) return t('skip.short');
 
   const num = (s: string | undefined) => (s && /^\d+$/.test(s) ? Number(s) : undefined);
   const result = (RESULTS as string[]).includes(h.get('Result') ?? '') ? (h.get('Result') as GameResult) : '*';

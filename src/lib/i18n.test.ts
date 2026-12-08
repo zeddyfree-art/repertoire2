@@ -12,8 +12,9 @@ import { nags } from './messages/nags';
 import { explorer } from './messages/explorer';
 import { tree } from './messages/tree';
 import { play } from './messages/play';
+import { games } from './messages/games';
 
-const parts: Record<string, Record<string, Entry>> = { core, train, home, settings, legacy, build, nags, explorer, tree, play };
+const parts: Record<string, Record<string, Entry>> = { core, train, home, settings, legacy, build, nags, explorer, tree, play, games };
 
 /** The placeholders and marks of a text, to compare languages. */
 const shape = (s: string) => ({

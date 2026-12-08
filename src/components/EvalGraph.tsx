@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { formatEval, JUDGMENT_NAMES, moveNo, winPct, type KeyMoment } from '../lib/analysis';
+import { formatEval, JUDGMENT_NAMES, moveNo, PHASE_NAMES, winPct, type KeyMoment } from '../lib/analysis';
+import { t } from '../lib/i18n';
 
 interface Props {
   /** Evaluation per position (0 = start), White's view. */
@@ -52,15 +53,15 @@ export function EvalGraph({ evals, current, moves, moments, phases, onSelect }: 
     shown === null
       ? null
       : shown === 0
-        ? `Start · ${formatEval(evals[0])}`
+        ? t('eg.start', { eval: formatEval(evals[0]) })
         : `${moveNo(shown - 1)}${moves[shown - 1]} · ${formatEval(evals[shown])}${
             moments.find((m) => m.ply === shown - 1) ? ` · ${JUDGMENT_NAMES[moments.find((m) => m.ply === shown - 1)!.kind]}` : ''
           }`;
 
   const phaseMarks = [
-    { at: 0, name: 'Opening' },
-    { at: phases.middlegame, name: 'Middlegame' },
-    { at: phases.endgame, name: 'Endgame' },
+    { at: 0, name: PHASE_NAMES.opening },
+    { at: phases.middlegame, name: PHASE_NAMES.middlegame },
+    { at: phases.endgame, name: PHASE_NAMES.endgame },
   ].filter((p) => p.at < n);
 
   return (
@@ -71,7 +72,7 @@ export function EvalGraph({ evals, current, moves, moments, phases, onSelect }: 
       onPointerLeave={() => setHover(null)}
       onClick={(e) => onSelect(indexAt(e.clientX))}
       role="img"
-      aria-label="Evaluation through the game"
+      aria-label={t('eg.aria')}
     >
       <svg width={width} height={HEIGHT}>
         <rect x={0} y={0} width={width} height={HEIGHT} className="eg-black" />
@@ -107,15 +108,15 @@ export function EvalGraphLegend() {
         <svg width="10" height="10">
           <circle cx="5" cy="5" r="4" className="eg-bad" />
         </svg>{' '}
-        Blunder or miss
+        {t('eg.bad')}
       </span>
       <span>
         <svg width="10" height="10">
           <circle cx="5" cy="5" r="3.5" className="eg-mistake" />
         </svg>{' '}
-        Mistake or slip
+        {t('eg.mistake')}
       </span>
-      <span>Light: White better · dark: Black better · click to jump</span>
+      <span>{t('eg.legend')}</span>
     </div>
   );
 }

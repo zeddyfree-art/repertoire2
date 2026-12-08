@@ -11,7 +11,7 @@
 //   left or a back rank has thinned out; the endgame when at most 6 are left.
 // Chess.com's "Miss" is added: a mistake right after the opponent's mistake, which gives the chance back.
 import type { Side } from './chess';
-import { t } from './i18n';
+import { localized, t } from './i18n';
 
 /** Bump to re-analyse games analysed by an older version of this code. */
 export const ANALYSIS_VERSION = 1;
@@ -57,12 +57,7 @@ export interface GameAnalysis {
 
 export type Judgment = 'inaccuracy' | 'mistake' | 'blunder';
 
-export const JUDGMENT_NAMES: Record<Judgment | MomentKind, string> = {
-  inaccuracy: 'Inaccuracy',
-  mistake: 'Mistake',
-  blunder: 'Blunder',
-  miss: 'Miss',
-};
+export const JUDGMENT_NAMES = localized<Judgment | MomentKind>('jd');
 
 export const JUDGMENT_SYMBOLS: Record<Judgment, string> = { inaccuracy: '?!', mistake: '?', blunder: '??' };
 
@@ -154,6 +149,8 @@ export function accuracy(evals: readonly number[], side: Side, include: (ply: nu
 export type Phase = 'opening' | 'middlegame' | 'endgame';
 
 export const PHASES: Phase[] = ['opening', 'middlegame', 'endgame'];
+/** The names of the phases, in the app's language. */
+export const PHASE_NAMES = localized<Phase>('phase');
 
 function boardOf(key: string): string[] {
   const rows = key.split(' ')[0].split('/');

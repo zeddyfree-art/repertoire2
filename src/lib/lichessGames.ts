@@ -5,6 +5,7 @@ import { playSan, START_KEY } from './chess';
 import { MATE } from './analysis';
 import type { GameResult, GameSpeed, PgnGame } from './games';
 import { getToken, LICHESS } from './lichess';
+import { t } from './i18n';
 
 interface LichessPlayer {
   user?: { name: string; id: string };
@@ -62,25 +63,25 @@ const TERMINATION: Record<string, string> = {
   unknownFinish: 'Unknown',
 };
 
-const playerName = (p: LichessPlayer) => p.user?.name ?? (p.aiLevel ? `Stockfish level ${p.aiLevel}` : 'Anonymous');
+const playerName = (p: LichessPlayer) => p.user?.name ?? (p.aiLevel ? t('lg.stockfish', { n: p.aiLevel }) : t('lg.anonymous'));
 
 const encodeEval = (e: LichessEval): number | null =>
   e.mate !== undefined ? Math.sign(e.mate) * (MATE - Math.abs(e.mate) * 10) : e.eval !== undefined ? e.eval : null;
 
 /** A Lichess export game as an importable game; a string says why it was left out. */
 export function fromLichessJson(g: LichessGameJson): PgnGame | string {
-  if (g.variant && g.variant !== 'standard') return 'other chess variants';
-  if (g.initialFen) return 'not from the starting position';
-  if (g.status === 'aborted' || g.status === 'noStart' || g.status === 'created' || g.status === 'started') return 'aborted or unfinished';
+  if (g.variant && g.variant !== 'standard') return t('skip.variant');
+  if (g.initialFen) return t('skip.position');
+  if (g.status === 'aborted' || g.status === 'noStart' || g.status === 'created' || g.status === 'started') return t('skip.aborted');
   const moves: string[] = [];
   let key = START_KEY;
   for (const san of (g.moves ?? '').split(' ').filter(Boolean)) {
     const m = playSan(key, san);
-    if (!m) return 'an illegal move';
+    if (!m) return t('skip.illegal');
     moves.push(m.san);
     key = m.to;
   }
-  if (moves.length < 2) return 'fewer than two moves';
+  if (moves.length < 2) return t('skip.short');
   const result: GameResult = g.winner === 'white' ? '1-0' : g.winner === 'black' ? '0-1' : '1/2-1/2';
   const out: PgnGame = {
     sourceId: `lichess:${g.id}`,
@@ -131,11 +132,11 @@ export async function fetchLichessGames(q: LichessQuery): Promise<{ games: PgnGa
 
   const res = await fetch(`${LICHESS}/api/games/user/${encodeURIComponent(q.username.trim())}?${params}`, { headers, signal: q.signal }).catch((e) => {
     if ((e as Error).name === 'AbortError') throw e;
-    throw new Error('Could not reach Lichess. Check your internet connection.');
+    throw new Error(t('lg.unreachable'));
   });
   if (res.status === 404) throw new LichessUserNotFound(q.username);
-  if (res.status === 429) throw new Error('Lichess asks to slow down. Try again in a minute.');
-  if (!res.ok) throw new Error(`Lichess responded ${res.status}.`);
+  if (res.status === 429) throw new Error(t('lg.slow'));
+  if (!res.ok) throw new Error(t('lg.status', { status: res.status }));
 
   return readGames(res, q.onProgress);
 }
@@ -188,10 +189,10 @@ export async function fetchLichessGamesByIds(ids: readonly string[], onProgress?
   for (let i = 0; i < ids.length; i += 300) {
     const params = new URLSearchParams({ moves: 'true', evals: 'true', opening: 'true', clocks: 'true' });
     const res = await fetch(`${LICHESS}/api/games/export/_ids?${params}`, { method: 'POST', headers, body: ids.slice(i, i + 300).join(',') }).catch(() => {
-      throw new Error('Could not reach Lichess. Check your internet connection.');
+      throw new Error(t('lg.unreachable'));
     });
-    if (res.status === 429) throw new Error('Lichess asks to slow down. Try again in a minute.');
-    if (!res.ok) throw new Error(`Lichess responded ${res.status}.`);
+    if (res.status === 429) throw new Error(t('lg.slow'));
+    if (!res.ok) throw new Error(t('lg.status', { status: res.status }));
     const { games } = await readGames(res, (n) => onProgress?.(out.length + n));
     out.push(...games);
   }
