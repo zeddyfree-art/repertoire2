@@ -1091,4 +1091,389 @@ export const skills = {
     es: 'A profundidad {d}: {a} de los últimos {b}. {pass} de {win} abre la siguiente profundidad.',
     nl: 'Op diepte {d}: {a} van de laatste {b}. {pass} van {win} opent de volgende diepte.',
   },
+  'pr.toGo': {
+    en: 'to go',
+    es: 'por resolver',
+    nl: 'te gaan',
+  },
+  'pr.solvedN': {
+    en: '{n} solved',
+    es: '{n} {n|resuelto|resueltos}',
+    nl: '{n} opgelost',
+  },
+  'pr.missedN': {
+    en: '{n} missed',
+    es: '{n} {n|fallado|fallados}',
+    nl: '{n} gemist',
+  },
+  'pr.worksToo': {
+    en: '{move} works too. The book plays {book}.',
+    es: '{move} también vale. El libro juega {book}.',
+    nl: '{move} werkt ook. Het boek speelt {book}.',
+  },
+  'pr.another': {
+    en: 'another move',
+    es: 'otra jugada',
+    nl: 'een andere zet',
+  },
+  'pr.notIt': {
+    en: '{move} is not it.',
+    es: '{move} no es.',
+    nl: '{move} is het niet.',
+  },
+  'pr.bookPlays': {
+    en: ' The book plays {move}.',
+    es: ' El libro juega {move}.',
+    nl: ' Het boek speelt {move}.',
+  },
+  'pr.moveWas': {
+    en: ' The move was {move}.',
+    es: ' La jugada era {move}.',
+    nl: ' De zet was {move}.',
+  },
+  'pr.notPossible': {
+    en: 'That move is not possible in the position as it is now. Picture it again.',
+    es: 'Esa jugada no es posible en la posición tal como está ahora. Imagínala de nuevo.',
+    nl: 'Die zet kan niet in de stelling zoals die nu is. Stel je hem opnieuw voor.',
+  },
+  'pr.thisPiece': {
+    en: 'This piece moves. (A hint counts as a miss.)',
+    es: 'Esta pieza se mueve. (Una pista cuenta como fallo.)',
+    nl: 'Dit stuk moet zetten. (Een hint telt als misser.)',
+  },
+  'pr.arrow': {
+    en: 'The arrow shows the move. Play it to go on (it counts as a miss).',
+    es: 'La flecha muestra la jugada. Juégala para seguir (cuenta como fallo).',
+    nl: 'De pijl toont de zet. Speel hem om verder te gaan (het telt als misser).',
+  },
+  'pr.unreadable': {
+    en: 'This puzzle could not be read.',
+    es: 'No se pudo leer este ejercicio.',
+    nl: 'Deze puzzel kon niet worden gelezen.',
+  },
+  'pr.skip': {
+    en: 'Skip',
+    es: 'Saltar',
+    nl: 'Overslaan',
+  },
+  'pr.yourCourse': {
+    en: 'your course',
+    es: 'tu curso',
+    nl: 'je cursus',
+  },
+  'pr.watch1': {
+    en: 'Watch the last move — the board will not show it.',
+    es: 'Fíjate en la última jugada: el tablero no la mostrará.',
+    nl: 'Let op de laatste zet — het bord laat hem niet zien.',
+  },
+  'pr.watchN': {
+    en: 'Watch the last {n} moves — the board will not show them.',
+    es: 'Fíjate en las últimas {n} jugadas: el tablero no las mostrará.',
+    nl: 'Let op de laatste {n} zetten — het bord laat ze niet zien.',
+  },
+  'pr.toMoveStill': {
+    en: '{side} to move · the board stays still: tap a piece, then its square',
+    es: 'Juegan {side} · el tablero no se mueve: toca una pieza y luego su casilla',
+    nl: '{side} aan zet · het bord staat stil: tik een stuk aan, dan het veld',
+  },
+  'pr.toMoveFind': {
+    en: '{side} to move: find the best move',
+    es: 'Juegan {side}: encuentra la mejor jugada',
+    nl: '{side} aan zet: vind de beste zet',
+  },
+  'pr.solved': {
+    en: 'Solved ✓',
+    es: 'Resuelto ✓',
+    nl: 'Opgelost ✓',
+  },
+  'pr.notFirst': {
+    en: 'Not at the first try',
+    es: 'No a la primera',
+    nl: 'Niet in één keer',
+  },
+  'pr.whichMotif': {
+    en: 'Which motif was it?',
+    es: '¿Qué motivo era?',
+    nl: 'Welk motief was het?',
+  },
+  'pr.timeTitle': {
+    en: 'Time for this run',
+    es: 'Tiempo de esta serie',
+    nl: 'Tijd voor deze reeks',
+  },
+  'pr.targetT': {
+    en: ' / target {time}',
+    es: ' / objetivo {time}',
+    nl: ' / doel {time}',
+  },
+  'pr.rated': {
+    en: 'rated {n}',
+    es: 'rating {n}',
+    nl: 'rating {n}',
+  },
+  'pr.toMoveFull': {
+    en: '{side} to move: find the best move.',
+    es: 'Juegan {side}: encuentra la mejor jugada.',
+    nl: '{side} aan zet: vind de beste zet.',
+  },
+  'pr.boardStays': {
+    en: ' The board stays as it is: click a piece, then its square.',
+    es: ' El tablero se queda como está: haz clic en una pieza y luego en su casilla.',
+    nl: ' Het bord blijft zoals het is: klik een stuk aan, dan het veld.',
+  },
+  'pr.notOnBoard': {
+    en: 'Not on the board: ',
+    es: 'No está en el tablero: ',
+    nl: 'Niet op het bord: ',
+  },
+  'pr.since': {
+    en: 'Since then: ',
+    es: 'Desde entonces: ',
+    nl: 'Sindsdien: ',
+  },
+  'pr.yourLine': {
+    en: 'Your line: ',
+    es: 'Tu línea: ',
+    nl: 'Jouw lijn: ',
+  },
+  'pr.else': {
+    en: 'Something else',
+    es: 'Otra cosa',
+    nl: 'Iets anders',
+  },
+  'pr.solvedFirst': {
+    en: 'Solved at the first try.',
+    es: 'Resuelto a la primera.',
+    nl: 'In één keer opgelost.',
+  },
+  'pr.comesBack': {
+    en: 'Not at the first try: it comes back for review.',
+    es: 'No a la primera: vuelve para repasar.',
+    nl: 'Niet in één keer: hij komt terug om te herhalen.',
+  },
+  'pr.motifRight': {
+    en: 'Motif named right: {list}.',
+    es: 'Motivo bien nombrado: {list}.',
+    nl: 'Motief goed benoemd: {list}.',
+  },
+  'pr.motif': {
+    en: 'Motif: {list}.',
+    es: 'Motivo: {list}.',
+    nl: 'Motief: {list}.',
+  },
+  'pr.none': {
+    en: 'none of these',
+    es: 'ninguno de estos',
+    nl: 'geen van deze',
+  },
+  'pr.finish': {
+    en: 'Finish',
+    es: 'Terminar',
+    nl: 'Afronden',
+  },
+  'pr.next': {
+    en: 'Next',
+    es: 'Siguiente',
+    nl: 'Volgende',
+  },
+  'pr.hintTitle': {
+    en: 'Hint (H): the piece to move',
+    es: 'Pista (H): la pieza que se mueve',
+    nl: 'Hint (H): het stuk dat moet zetten',
+  },
+  'pr.hint': {
+    en: 'Hint',
+    es: 'Pista',
+    nl: 'Hint',
+  },
+  'pr.showMove': {
+    en: 'Show the move',
+    es: 'Mostrar la jugada',
+    nl: 'De zet tonen',
+  },
+  'pr.peekTitle': {
+    en: 'Hold to see the real position (counts as a miss)',
+    es: 'Mantén pulsado para ver la posición real (cuenta como fallo)',
+    nl: 'Ingedrukt houden om de echte stelling te zien (telt als misser)',
+  },
+  'pr.peek': {
+    en: 'Peek',
+    es: 'Echar un vistazo',
+    nl: 'Spieken',
+  },
+  'pr.stop': {
+    en: 'Stop',
+    es: 'Parar',
+    nl: 'Stoppen',
+  },
+  'pr.onLichess': {
+    en: 'This puzzle on Lichess',
+    es: 'Este ejercicio en Lichess',
+    nl: 'Deze puzzel op Lichess',
+  },
+  'co.endgames': {
+    en: 'Endgames',
+    es: 'Finales',
+    nl: 'Eindspelen',
+  },
+  'co.mates': {
+    en: 'Mating patterns',
+    es: 'Patrones de mate',
+    nl: 'Matpatronen',
+  },
+  'co.tactics': {
+    en: 'Tactics',
+    es: 'Táctica',
+    nl: 'Tactiek',
+  },
+  'co.noPositions': {
+    en: 'No positions found in {file}.',
+    es: 'No se encontraron posiciones en {file}.',
+    nl: 'Geen stellingen gevonden in {file}.',
+  },
+  'co.unreadable': {
+    en: 'Could not read the file: {msg}',
+    es: 'No se pudo leer el archivo: {msg}',
+    nl: 'Het bestand kon niet worden gelezen: {msg}',
+  },
+  'co.title': {
+    en: 'Your own material',
+    es: 'Tu propio material',
+    nl: 'Je eigen materiaal',
+  },
+  'co.help': {
+    en: 'Import a course you own as a PGN file (Chessable, ChessMood, a book you typed in…). Its positions join the same training track: endgame positions go into the endgame sections that fit their material and are judged by the tablebase, mating patterns go into the pattern tests, your positions before the Lichess ones; tactics become bonus practice per motif under Tactics → Your courses (in the author’s order, with their own reviews, no rating). The author’s line and text are shown after you have played a position.',
+    es: 'Importa un curso que tengas como archivo PGN (Chessable, ChessMood, un libro que pasaste a mano…). Sus posiciones se unen al mismo recorrido de entrenamiento: las posiciones de finales van a las secciones de finales que encajan con su material y las juzga la base de finales; los patrones de mate van a las pruebas de patrones, tus posiciones antes que las de Lichess; la táctica se convierte en práctica extra por motivo en Táctica → Tus cursos (en el orden del autor, con sus propios repasos, sin rating). La línea y el texto del autor se muestran después de jugar una posición.',
+    nl: 'Importeer een cursus die je bezit als PGN-bestand (Chessable, ChessMood, een boek dat je hebt overgetypt…). De stellingen komen in hetzelfde trainingstraject: eindspelstellingen gaan naar de eindspelonderdelen die bij hun materiaal passen en worden beoordeeld door de tablebase, matpatronen gaan naar de patroontoetsen, jouw stellingen vóór die van Lichess; tactiek wordt extra oefening per motief onder Tactiek → Je cursussen (in de volgorde van de auteur, met eigen herhalingen, zonder rating). De lijn en tekst van de auteur verschijnen nadat je een stelling hebt gespeeld.',
+  },
+  'co.stay': {
+    en: 'Your courses stay in this browser. With Google Drive connected (Settings) they are also kept in your own Drive, so your other devices get them too; they are never uploaded anywhere else.',
+    es: 'Tus cursos se quedan en este navegador. Con Google Drive conectado (Ajustes) también se guardan en tu propio Drive, así que tus otros dispositivos también los reciben; nunca se suben a ningún otro sitio.',
+    nl: 'Je cursussen blijven in deze browser. Met Google Drive gekoppeld (Instellingen) worden ze ook in je eigen Drive bewaard, zodat je andere apparaten ze ook krijgen; ze worden nergens anders naartoe geüpload.',
+  },
+  'co.reading': {
+    en: 'Reading…',
+    es: 'Leyendo…',
+    nl: 'Lezen…',
+  },
+  'co.import': {
+    en: 'Import a PGN file',
+    es: 'Importar un archivo PGN',
+    nl: 'Een PGN-bestand importeren',
+  },
+  'co.summary': {
+    en: '{kind} · {n} positions{pages} · {c} chapters, {used} in the track{skipped}',
+    es: '{kind} · {n} posiciones{pages} · {c} capítulos, {used} en el recorrido{skipped}',
+    nl: '{kind} · {n} stellingen{pages} · {c} hoofdstukken, {used} in het traject{skipped}',
+  },
+  'co.pages': {
+    en: ' · {n} text pages',
+    es: ' · {n} páginas de texto',
+    nl: ' · {n} tekstpagina’s',
+  },
+  'co.skipped': {
+    en: ' · {n} unreadable, left out',
+    es: ' · {n} ilegibles, excluidas',
+    nl: ' · {n} onleesbaar, weggelaten',
+  },
+  'co.close': {
+    en: 'Close',
+    es: 'Cerrar',
+    nl: 'Sluiten',
+  },
+  'co.where': {
+    en: 'Where it goes',
+    es: 'Dónde va',
+    nl: 'Waar het heen gaat',
+  },
+  'co.deleteIt': {
+    en: 'Delete it',
+    es: 'Eliminarlo',
+    nl: 'Verwijderen',
+  },
+  'co.keep': {
+    en: 'Keep',
+    es: 'Conservar',
+    nl: 'Bewaren',
+  },
+  'co.deleteTitle': {
+    en: 'Delete this course from this device (your scores stay)',
+    es: 'Eliminar este curso de este dispositivo (tus puntuaciones se conservan)',
+    nl: 'Deze cursus van dit apparaat verwijderen (je scores blijven)',
+  },
+  'co.older': {
+    en: 'Imported with an older version: some puzzles start with the opponent’s mistake. Import the same file again on this device (or let Google Drive bring the new copy); your chapters and scores stay.',
+    es: 'Importado con una versión anterior: algunos ejercicios empiezan con el error del rival. Importa de nuevo el mismo archivo en este dispositivo (o deja que Google Drive traiga la copia nueva); tus capítulos y puntuaciones se conservan.',
+    nl: 'Geïmporteerd met een oudere versie: sommige puzzels beginnen met de fout van de tegenstander. Importeer hetzelfde bestand opnieuw op dit apparaat (of laat Google Drive de nieuwe kopie brengen); je hoofdstukken en scores blijven.',
+  },
+  'co.again': {
+    en: 'Import again',
+    es: 'Importar de nuevo',
+    nl: 'Opnieuw importeren',
+  },
+  'co.egPath': {
+    en: 'Endgame path (by material)',
+    es: 'Camino de finales (por material)',
+    nl: 'Eindspelpad (op materiaal)',
+  },
+  'co.egTest': {
+    en: 'Endgame test (mixed)',
+    es: 'Prueba de finales (mezclada)',
+    nl: 'Eindspeltoets (gemengd)',
+  },
+  'co.skip': {
+    en: 'Leave out',
+    es: 'Excluir',
+    nl: 'Weglaten',
+  },
+  'co.patternTest': {
+    en: 'Pattern test: {title}',
+    es: 'Prueba de patrones: {title}',
+    nl: 'Patroontoets: {title}',
+  },
+  'co.newPattern': {
+    en: 'New pattern test (this chapter)',
+    es: 'Nueva prueba de patrones (este capítulo)',
+    nl: 'Nieuwe patroontoets (dit hoofdstuk)',
+  },
+  'co.motif': {
+    en: 'Motif: {name}',
+    es: 'Motivo: {name}',
+    nl: 'Motief: {name}',
+  },
+  'co.own': {
+    en: 'A chapter of its own',
+    es: 'Un capítulo propio',
+    nl: 'Een eigen hoofdstuk',
+  },
+  'co.mixed': {
+    en: 'Mixed test (motif not named)',
+    es: 'Prueba mezclada (sin nombrar el motivo)',
+    nl: 'Gemengde toets (motief niet genoemd)',
+  },
+  'co.about': {
+    en: 'This course is about',
+    es: 'Este curso trata de',
+    nl: 'Deze cursus gaat over',
+  },
+  'co.positions': {
+    en: '{n} {n|position|positions}',
+    es: '{n} {n|posición|posiciones}',
+    nl: '{n} {n|stelling|stellingen}',
+  },
+  'co.text': {
+    en: ' · {n} text',
+    es: ' · {n} de texto',
+    nl: ' · {n} tekst',
+  },
+  'co.test': {
+    en: ' · test',
+    es: ' · prueba',
+    nl: ' · toets',
+  },
+  'co.whereAria': {
+    en: 'Where “{title}” goes',
+    es: 'Dónde va «{title}»',
+    nl: 'Waar ‘{title}’ heen gaat',
+  },
 } satisfies Record<string, Entry>;
