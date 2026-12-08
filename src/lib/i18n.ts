@@ -11,6 +11,7 @@ import { explorer } from './messages/explorer';
 import { tree } from './messages/tree';
 import { play } from './messages/play';
 import { games } from './messages/games';
+import { check } from './messages/check';
 
 // The app's language. UK English is the text the app is written in; every text has its Spanish and Dutch next to it
 // (src/lib/messages/), so the compiler refuses a text without them. US English only differs where it is spelled
@@ -27,7 +28,7 @@ export const LANGS: { id: Lang; name: string }[] = [
   { id: 'nl', name: 'Nederlands' },
 ];
 
-const MESSAGES = { ...core, ...train, ...home, ...settings, ...legacy, ...build, ...nags, ...explorer, ...tree, ...play, ...games } satisfies Record<string, Entry>;
+const MESSAGES = { ...core, ...train, ...home, ...settings, ...legacy, ...build, ...nags, ...explorer, ...tree, ...play, ...games, ...check } satisfies Record<string, Entry>;
 export type MessageKey = keyof typeof MESSAGES;
 
 const KEY = 'repertoire2-language';

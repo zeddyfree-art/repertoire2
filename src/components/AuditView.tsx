@@ -10,8 +10,10 @@ import { AuthRequiredError, getToken, startLogin } from '../lib/lichess';
 import { activeProfile, activeRep, useApp } from '../lib/store';
 import { formatPct } from './ExplorerPanel';
 import { Icon } from './Icon';
+import { rich, t, useLang } from '../lib/i18n';
 
 export function AuditView() {
+  useLang();
   const rep = useApp(activeRep)!;
   const profile = useApp(activeProfile)!;
   const { goToSans, updateRep, setView } = useApp.getState();
@@ -149,59 +151,52 @@ export function AuditView() {
 
   return (
     <div className="audit-grid studio-audit-grid">
-      <section className="studio-audit-summary" aria-label="Preparation check overview">
-        <div className="studio-audit-fact"><span>GAPS FOUND</span><strong>{gaps ? gapItems.length : '—'}</strong><small>{gaps ? 'Last Lichess check' : 'Not checked yet'}</small></div>
-        <div className="studio-audit-fact"><span>ENGINE ISSUES</span><strong>{saved?.engine ? engineItems.length : '—'}</strong><small>{saved?.engine ? 'Saved evaluation' : 'Not checked yet'}</small></div>
-        <div className="studio-audit-fact"><span>LINE ENDS</span><strong>{gaps ? endItems.length : '—'}</strong><small>Prepared continuations</small></div>
+      <section className="studio-audit-summary" aria-label={t('au.aria')}>
+        <div className="studio-audit-fact"><span>{t('au.gapsFound')}</span><strong>{gaps ? gapItems.length : '—'}</strong><small>{gaps ? t('au.lastLichess') : t('au.notYet')}</small></div>
+        <div className="studio-audit-fact"><span>{t('au.engineIssues')}</span><strong>{saved?.engine ? engineItems.length : '—'}</strong><small>{saved?.engine ? t('au.savedEval') : t('au.notYet')}</small></div>
+        <div className="studio-audit-fact"><span>{t('au.lineEnds')}</span><strong>{gaps ? endItems.length : '—'}</strong><small>{t('au.prepared')}</small></div>
       </section>
       <div className="card">
         <div className="section stack" style={{ gap: 8 }}>
           <div className="row">
             <Icon name="target" />
-            <h2>Gaps in your preparation</h2>
+            <h2>{t('au.gapsTitle')}</h2>
           </div>
           <div className="help">
-            Walks through your repertoire and compares every position where the opponent is to move with what is actually
-            played in the Lichess database (filters of <b>{profile.name}</b>). You see which replies you are still missing,
-            sorted by how often you will meet them.
+            {rich('au.help1', { name: profile.name })}
           </div>
           <div className="help">
-            The percentage is <b>of all your games with {rep.side === 'white' ? 'White' : 'Black'}</b> (like Chessbook): the shares of the
-            opponent’s moves multiplied along the line. A reply played 10% of the time, in a position you reach in 20% of your
-            games, counts as 2%. The red boxes in the Tree and on the build board look at one position at a time instead: a reply
-            played in at least 5% of the games from that position (tick the option below to see those here too).
+            {rich('au.help2', { side: t(rep.side === 'white' ? 'side.white' : 'side.black') })}
           </div>
           <div className="row wrap">
-            <span className="muted small">Ignore what occurs in less than</span>
+            <span className="muted small">{t('au.ignore')}</span>
             {[0.005, 0.01, 0.02, 0.05].map((v) => (
               <span key={v} className={`chip ${gapOpts.minReach === v ? 'on' : ''}`} onClick={() => setGapOpts((o) => ({ ...o, minReach: v }))}>
                 {formatPct(v)}
               </span>
             ))}
-            <span className="muted small">of your games</span>
+            <span className="muted small">{t('au.ofGames')}</span>
           </div>
           <label className="row small" style={{ alignItems: 'flex-start', cursor: 'pointer', fontWeight: 400 }}>
             <input type="checkbox" checked={localRule} onChange={(e) => setLocalRule(e.target.checked)} style={{ marginTop: 3 }} />
             <span>
-              Also every reply played in {formatPct(LOCAL_GAP_SHARE)} or more of the games <b>from a position you reach in at least{' '}
-              {formatPct(gapOpts.minReach)}</b> of your games — the rule of the red boxes in the Tree and the build board, so they
-              match here. Such a reply can itself be rarer than {formatPct(gapOpts.minReach)} of your games.
+              {rich('au.local', { share: formatPct(LOCAL_GAP_SHARE), min: formatPct(gapOpts.minReach) })}
             </span>
           </label>
           <div className="row">
             {gapRun ? (
               <>
                 <button className="btn" onClick={stop}>
-                  Stop
+                  {t('au.stop')}
                 </button>
                 <span className="small muted">
-                  {gapRun.done} positions checked{gapRun.lookups ? ` (${gapRun.lookups} asked from Lichess)` : ''}…{' '}
+                  {t('au.checked', { n: gapRun.done })}{gapRun.lookups ? t('au.asked', { n: gapRun.lookups }) : ''}…{' '}
                   {formatLine(gapRun.line.slice(-6), Math.max(0, gapRun.line.length - 6))}
                 </span>
               </>
             ) : (
               <button className={`btn ${!gaps || gapChange || needsLower || needsLocal ? 'primary' : ''}`} onClick={runGaps}>
-                {gaps ? 'Find gaps again' : 'Find gaps'}
+                {gaps ? t('au.findAgain') : t('au.find')}
               </button>
             )}
           </div>
@@ -209,26 +204,26 @@ export function AuditView() {
             <StaleNote
               stale={
                 gapChange === 'repertoire'
-                  ? 'You changed this repertoire since this search (✓ shows what you dealt with). When you are done, search again to see where it stands now, including deeper in what you added.'
+                  ? t('au.staleRep')
                   : gapChange === 'unknown'
-                    ? 'This search was made before the app kept track of changes. Search again to be sure it is up to date.'
+                    ? t('au.staleUnknown')
                   : gapChange === 'filters'
-                    ? `${profile.name}’s Lichess filters (ratings, time controls) changed since this search. Search again to use them.`
+                    ? t('au.staleFilters', { name: profile.name })
                     : needsLower
-                      ? `These results go down to ${formatPct(saved.gaps.minReach)} of your games. Search again to go down to ${formatPct(gapOpts.minReach)}.`
+                      ? t('au.staleLower', { a: formatPct(saved.gaps.minReach), b: formatPct(gapOpts.minReach) })
                       : needsLocal
-                        ? `This search did not yet look for replies common in a position you reach often (${formatPct(LOCAL_GAP_SHARE)} there). Search again to include them.`
+                        ? t('au.staleLocal', { share: formatPct(LOCAL_GAP_SHARE) })
                         : null
               }
-              fresh="Up to date: you have not changed this repertoire since this search."
-              how="The search always walks your whole repertoire; positions this device looked up in the last 30 days come from its cache, so only new ones are asked from Lichess."
+              fresh={t('au.freshGaps')}
+              how={t('au.howGaps')}
             />
           )}
           {!getToken() && (
             <div className="notice small">
-              This needs your Lichess account to be connected.{' '}
+              {t('au.needsLogin')}{' '}
               <button className="btn sm" onClick={() => startLogin()}>
-                Log in with Lichess
+                {t('au.loginBtn')}
               </button>
             </div>
           )}
@@ -237,7 +232,7 @@ export function AuditView() {
               {gapError.message}{' '}
               {gapError instanceof AuthRequiredError && (
                 <button className="btn sm" onClick={() => setView('settings')}>
-                  Settings
+                  {t('au.settings')}
                 </button>
               )}
             </div>
@@ -249,8 +244,8 @@ export function AuditView() {
               <div className="coverage-ring">
                 <span className="big-count">{Math.round(coverage * 100)}%</span>
                 <span className="muted">
-                  of your games stay inside your preparation until your lines end · {gaps.positions} positions checked
-                  {coverage > gaps.coverage && ` · ${Math.round(gaps.coverage * 100)}% at the check, the rest is what you added since`}
+                  {t('au.coverage', { n: gaps.positions })}
+                  {coverage > gaps.coverage && t('au.atCheck', { n: Math.round(gaps.coverage * 100) })}
                 </span>
               </div>
               <div className="progress" style={{ marginTop: 8 }}>
@@ -260,8 +255,7 @@ export function AuditView() {
             <div className="section">
               <div className="row wrap" style={{ marginBottom: 6 }}>
                 <h3>
-                  Missing replies ({gapItems.length}
-                  {doneCount(gapItems) ? ` · ${doneCount(gapItems)} done` : ''})
+                  {t('au.missing', { n: gapItems.length, done: doneCount(gapItems) ? t('au.doneN', { n: doneCount(gapItems) }) : '' })}
                 </h3>
                 <span className="spacer" />
                 <label className="row small muted" style={{ gap: 4, cursor: 'pointer' }}>
@@ -270,30 +264,28 @@ export function AuditView() {
               </div>
               {saved?.gaps && (
                 <div className="small faint" style={{ marginBottom: 6 }}>
-                  Found {timeAgo(saved.gaps.at)}, from {formatPct(shownMin)} of your games
-                  {gaps.lookups !== undefined && ` (${gaps.positions} positions, ${gaps.lookups} of them asked from Lichess)`}. Click one to open it
-                  on the board; the board then takes you to the next. ✓ means your repertoire now has the reply and your answer.
+                  {t('au.found', { ago: timeAgo(saved.gaps.at), p: formatPct(shownMin), lookups: gaps.lookups !== undefined ? t('au.lookups', { n: gaps.positions, k: gaps.lookups }) : '' })}
                 </div>
               )}
-              {gapItems.length === 0 && <div className="empty">No gaps above the threshold. Nice!</div>}
+              {gapItems.length === 0 && <div className="empty">{t('au.noGaps')}</div>}
               <div className="result-list">
                 {visible(gapItems).map((it) => {
                   const g = gaps.gaps.find((x) => `${x.key}|${x.san}` === it.id)!;
                   return (
-                    <div key={it.id} className={`result-item ${it.status.state}`} onClick={() => open('gaps', visible(gapItems), it)} title="Open this position to add a reply">
+                    <div key={it.id} className={`result-item ${it.status.state}`} onClick={() => open('gaps', visible(gapItems), it)} title={t('au.openGapTitle')}>
                       <span
                         className={`badge gap num ${g.reach < shownMin ? 'local' : ''}`}
                         title={
                           g.reach < shownMin
-                            ? `${formatPct(g.reach)} of your games: played in ${formatPct(g.share)} of the games from a position you reach in ${formatPct(g.reach / g.share)} of yours`
-                            : `${formatPct(g.reach)} of your games`
+                            ? t('au.localTitle', { p: formatPct(g.reach), share: formatPct(g.share), reach: formatPct(g.reach / g.share) })
+                            : t('ck.ofGames', { p: formatPct(g.reach) })
                         }
                       >
                         {formatPct(g.reach)}
                       </span>
                       <LineWithLast line={g.line} last={g.san} />
                       <span className="faint small num">
-                        {formatPct(g.share)} here{g.routes > 1 ? ` · ${g.routes} move orders` : ''}
+                        {t('au.here', { p: formatPct(g.share) })}{g.routes > 1 ? t('au.orders', { n: g.routes }) : ''}
                       </span>
                       <StatusMark status={it.status} />
                     </div>
@@ -304,10 +296,10 @@ export function AuditView() {
             {gaps.lineEnds.length > 0 && (
               <div className="section">
                 <h3 style={{ marginBottom: 6 }}>
-                  Lines that end early{doneCount(endItems) ? ` (${doneCount(endItems)} extended)` : ''}
+                  {t('au.endsTitle')}{doneCount(endItems) ? t('au.extendedN', { n: doneCount(endItems) }) : ''}
                 </h3>
                 <div className="help" style={{ marginBottom: 6 }}>
-                  Your preparation stops here while many games continue. Not a problem, but you may want to go further.
+                  {t('au.endsHelp')}
                 </div>
                 <div className="result-list">
                   {visible(endItems)
@@ -330,20 +322,16 @@ export function AuditView() {
             <div className="section">
               <div className="row wrap" style={{ marginBottom: 6 }}>
                 <h3>
-                  Rare lines to trim{gaps.rare ? ` (${trimItems.length}${doneCount(trimItems) ? ` · ${doneCount(trimItems)} done` : ''})` : ''}
+                  {t('au.trimTitle')}{gaps.rare ? ` (${trimItems.length}${doneCount(trimItems) ? t('au.doneN', { n: doneCount(trimItems) }) : ''})` : ''}
                 </h3>
               </div>
               <div className="help" style={{ marginBottom: 6 }}>
-                The reverse of a gap: replies you prepared that you meet in fewer than {formatPct(saved?.gaps?.minReach ?? gapOpts.minReach)} of your
-                games, with everything after them — each costs training time. The biggest first. Click one to look at it on the
-                board and change it there; <b>Delete</b> takes the branch out (Undo is possible), <b>Keep</b> marks one that matters
-                however rare it is (a trap, a critical try, a line you love). Lines that stay reachable by another move order are
-                not deleted.
+                {rich('au.trimHelp', { p: formatPct(saved?.gaps?.minReach ?? gapOpts.minReach) })}
               </div>
               {!gaps.rare ? (
-                <div className="empty">This search is older than this list. Search again to see the rare lines.</div>
+                <div className="empty">{t('au.trimOld')}</div>
               ) : trimItems.length === 0 ? (
-                <div className="empty">Nothing rarer than the threshold. Lean!</div>
+                <div className="empty">{t('au.lean')}</div>
               ) : (
                 <div className="result-list">
                   {visible(trimItems).map((it) => {
@@ -356,24 +344,24 @@ export function AuditView() {
                         key={it.id}
                         className={`result-item ${it.status.state}`}
                         onClick={() => !gone && open('trim', visible(trimItems).filter((x) => x.status.note !== 'deleted'), it)}
-                        title={gone ? 'Deleted' : 'Open this line on the board'}
+                        title={gone ? t('au.deletedTitle') : t('au.openLine')}
                       >
-                        <span className="badge num" title={b.reach ? `${formatPct(b.reach)} of your games` : 'Not among the replies the database lists here'}>
+                        <span className="badge num" title={b.reach ? t('ck.ofGames', { p: formatPct(b.reach) }) : t('au.notListed')}>
                           {b.reach ? formatPct(b.reach) : '—'}
                         </span>
                         <LineWithLast line={b.line.slice(0, -1)} last={b.san} />
                         <span className="faint small num">
-                          {moves} {moves === 1 ? 'move' : 'moves'}
-                          {b.routes > 1 ? ` · ${b.routes} move orders` : ''}
+                          {t('ck.moves', { n: moves })}
+                          {b.routes > 1 ? t('au.orders', { n: b.routes }) : ''}
                         </span>
                         {!gone && (
                           <span className="row" style={{ gap: 4 }} onClick={(e) => e.stopPropagation()}>
-                            <button className="btn sm ghost" aria-pressed={kept} onClick={() => toggleKeep(rep, it.id)} title="Rare, but you want it">
-                              {kept ? 'Kept ✓' : 'Keep'}
+                            <button className="btn sm ghost" aria-pressed={kept} onClick={() => toggleKeep(rep, it.id)} title={t('au.rareTitle')}>
+                              {kept ? t('ck.kept') : t('au.keep')}
                             </button>
                             {!kept && (
-                              <button className="btn sm ghost danger" onClick={() => trimBranch(rep, b)} title={`Delete ${b.san} and the moves after it`}>
-                                <Icon name="trash" size={14} /> Delete
+                              <button className="btn sm ghost danger" onClick={() => trimBranch(rep, b)} title={t('au.deleteTitle', { move: b.san })}>
+                                <Icon name="trash" size={14} /> {t('au.delete')}
                               </button>
                             )}
                           </span>
@@ -394,28 +382,26 @@ export function AuditView() {
         <div className="section stack" style={{ gap: 8 }}>
           <div className="row">
             <Icon name="audit" />
-            <h2>Engine check</h2>
+            <h2>{t('au.engineTitle')}</h2>
           </div>
           <div className="help">
-            Checks every move <i>you</i> play. First with the Lichess cloud evaluation (deep and fast); where there is none,
-            Stockfish 19 runs in your browser. Moves clearly worse than the best move are marked (?!, ?, ??) — in the tree
-            too.
+            {rich('au.engineHelp')}
           </div>
           <details className="advanced">
             <summary className="small muted">
-              Advanced · flag from {(engOpts.threshold / 100).toFixed(1)} pawn, depth {engOpts.localDepth}
+              {t('au.advanced', { p: (engOpts.threshold / 100).toFixed(1), d: engOpts.localDepth })}
             </summary>
             <div className="stack" style={{ gap: 8, marginTop: 8 }}>
               <div className="row wrap">
-                <span className="muted small">Flag from</span>
+                <span className="muted small">{t('au.flagFrom')}</span>
                 {[30, 50, 100].map((v) => (
                   <span key={v} className={`chip ${engOpts.threshold === v ? 'on' : ''}`} onClick={() => setEngOpts((o) => ({ ...o, threshold: v }))}>
-                    {(v / 100).toFixed(1)} pawn
+                    {t('au.pawn', { p: (v / 100).toFixed(1) })}
                   </span>
                 ))}
               </div>
               <div className="row wrap">
-                <span className="muted small">Local depth</span>
+                <span className="muted small">{t('au.depth')}</span>
                 {[12, 16, 20].map((v) => (
                   <span key={v} className={`chip ${engOpts.localDepth === v ? 'on' : ''}`} onClick={() => setEngOpts((o) => ({ ...o, localDepth: v }))}>
                     {v}
@@ -423,13 +409,12 @@ export function AuditView() {
                 ))}
               </div>
               {issues && (
-                <label className="row small muted" style={{ gap: 4, cursor: 'pointer' }} title="Also evaluate the moves that were evaluated before">
-                  <input type="checkbox" checked={evaluateAll} onChange={(e) => setEvaluateAll(e.target.checked)} /> Evaluate every move again
+                <label className="row small muted" style={{ gap: 4, cursor: 'pointer' }} title={t('au.evalAllTitle')}>
+                  <input type="checkbox" checked={evaluateAll} onChange={(e) => setEvaluateAll(e.target.checked)} /> {t('au.evalAll')}
                 </label>
               )}
               <div className="help">
-                The defaults suit most repertoires: 0.5 pawn catches real inaccuracies without flagging matters of taste, and
-                depth 16 is quick and reliable in the opening.
+                {t('au.defaults')}
               </div>
             </div>
           </details>
@@ -437,7 +422,7 @@ export function AuditView() {
             {engRun ? (
               <>
                 <button className="btn" onClick={stop}>
-                  Stop
+                  {t('au.stop')}
                 </button>
                 <span className="small muted num">
                   {engRun.done}/{engRun.total} · {formatLine(engRun.line.slice(-4), Math.max(0, engRun.line.length - 4))}
@@ -446,7 +431,7 @@ export function AuditView() {
             ) : (
               <>
                 <button className={`btn ${!issues || engChange || engSettings ? 'primary' : ''}`} onClick={runEngine}>
-                  {issues ? 'Check again' : 'Check my moves'}
+                  {issues ? t('au.checkAgain') : t('au.checkMine')}
                 </button>
               </>
             )}
@@ -455,15 +440,15 @@ export function AuditView() {
             <StaleNote
               stale={
                 engChange === 'repertoire'
-                  ? 'You changed your moves in this repertoire since this check. Check again to rate the new ones.'
+                  ? t('au.engStaleRep')
                   : engChange === 'unknown'
-                    ? 'This check was made before the app kept track of changes. Check again to be sure it is up to date.'
+                    ? t('au.engStaleUnknown')
                   : engSettings
-                    ? `These results are from ${(saved.engine.threshold / 100).toFixed(1)} pawn${saved.engine.depth ? `, depth ${saved.engine.depth}` : ''}. Check again with the new setting.`
+                    ? t('au.engStaleSettings', { p: (saved.engine.threshold / 100).toFixed(1), depth: saved.engine.depth ? t('au.depthN', { n: saved.engine.depth }) : '' })
                     : null
               }
-              fresh="Up to date: you have not changed your moves since this check."
-              how="A move’s evaluation depends only on its position, so moves already evaluated at least this deep keep it and only new or deeper ones take time. The result is the same as evaluating everything again."
+              fresh={t('au.engFresh')}
+              how={t('au.engHow')}
             />
           )}
           {engRun && engRun.total > 0 && (
@@ -474,8 +459,7 @@ export function AuditView() {
           {engError && <div className="notice error">{engError.message}</div>}
           {!issues && storedIssues > 0 && (
             <div className="help">
-              An earlier check found {storedIssues} dubious {storedIssues === 1 ? 'move' : 'moves'} (see the tree, highlight
-              “Engine doubts”).
+              {t('au.earlier', { n: storedIssues })}
             </div>
           )}
         </div>
@@ -483,8 +467,7 @@ export function AuditView() {
           <div className="section">
             <div className="row wrap" style={{ marginBottom: 6 }}>
               <h3>
-                Dubious moves ({issues.length}
-                {doneCount(engineItems) ? ` · ${doneCount(engineItems)} done` : ''})
+                {t('au.dubious', { n: issues.length, done: doneCount(engineItems) ? t('au.doneN', { n: doneCount(engineItems) }) : '' })}
               </h3>
               <span className="spacer" />
               <label className="row small muted" style={{ gap: 4, cursor: 'pointer' }}>
@@ -493,12 +476,14 @@ export function AuditView() {
             </div>
             {saved?.engine && (
               <div className="small faint" style={{ marginBottom: 6 }}>
-                Checked {timeAgo(saved.engine.at)}, from {(saved.engine.threshold / 100).toFixed(1)} pawn
-                {saved.engine.evaluated !== undefined && ` (${saved.engine.evaluated} evaluated, ${saved.engine.reused} kept from before)`}. ✓ means you
-                changed the move or added the engine’s move.
+                {t('au.checkedAt', {
+                  ago: timeAgo(saved.engine.at),
+                  p: (saved.engine.threshold / 100).toFixed(1),
+                  counts: saved.engine.evaluated !== undefined ? t('au.counts', { a: saved.engine.evaluated, b: saved.engine.reused ?? 0 }) : '',
+                })}
               </div>
             )}
-            {issues.length === 0 && <div className="empty">All moves within the margin. 👍</div>}
+            {issues.length === 0 && <div className="empty">{t('au.allFine')}</div>}
             <div className="result-list">
               {visible(engineItems).map((item) => {
                 const it = issues.find((x) => x.id === item.id)!;
@@ -508,7 +493,7 @@ export function AuditView() {
                     <span className="badge gap num">−{(it.flag.loss / 100).toFixed(1)}</span>
                     <LineWithLast line={it.line} last={it.san} suffix={l.symbol} />
                     <span className="small">
-                      better: <b>{it.flag.bestSan}</b>
+                      {rich('au.better', { move: it.flag.bestSan })}
                     </span>
                     <StatusMark status={item.status} />
                   </div>
@@ -540,13 +525,13 @@ function StaleNote({ stale, fresh, how }: { stale: string | null; fresh: string;
   );
 }
 
-function timeAgo(t: number): string {
-  const min = (Date.now() - t) / 60000;
-  if (min < 1) return 'just now';
-  if (min < 60) return `${Math.round(min)} min ago`;
-  if (min < 1440) return `${Math.round(min / 60)} h ago`;
+function timeAgo(at: number): string {
+  const min = (Date.now() - at) / 60000;
+  if (min < 1) return t('ago.now');
+  if (min < 60) return t('ago.min', { n: Math.round(min) });
+  if (min < 1440) return t('ago.h', { n: Math.round(min / 60) });
   const d = Math.round(min / 1440);
-  return d === 1 ? 'yesterday' : `${d} days ago`;
+  return d === 1 ? t('ago.yesterday') : t('ago.days', { n: d });
 }
 
 /** "1. e4 e5 2. Nf3 **Nc6**" – the whole line with the move in question in bold. */

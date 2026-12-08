@@ -3,6 +3,25 @@
 import { createStore, del as idbDel, get as idbGet, keys as idbKeys } from 'idb-keyval';
 import type { EngineIssue, Gap, GapReport, LineEnd, RareBranch } from './audit';
 import { deletionImpact, isMine, movesAt, type Repertoire } from './repertoire';
+import { t, type MessageKey } from './i18n';
+
+const NOTE_KEYS: Record<string, MessageKey> = {
+  prepared: 'note.prepared',
+  'reply added, your answer is still missing': 'note.partial',
+  extended: 'note.extended',
+  'move changed': 'note.changed',
+  'fine after a new check': 'note.fine',
+  deleted: 'note.deleted',
+  kept: 'note.kept',
+  shortened: 'note.shortened',
+};
+
+/** A status note in the app's language (the notes themselves stay English: the code compares them). */
+export function noteText(note: string): string {
+  if (NOTE_KEYS[note]) return t(NOTE_KEYS[note]);
+  const added = /^(\S+) added$/.exec(note);
+  return added ? t('note.added', { move: added[1] }) : note;
+}
 
 export interface SavedGaps {
   report: GapReport;
