@@ -1,6 +1,7 @@
 // Your imported games: kept in the browser (IndexedDB) next to the app data, and synced to their own file in
 // Google Drive (see sync.ts), so the repertoire file stays small and quick to sync.
 import { useMemo } from 'react';
+import { t } from './i18n';
 import { create } from 'zustand';
 import { createStore, get as idbGet, set as idbSet } from 'idb-keyval';
 import { configureQueue, kickQueue, needsAnalysis, needsMaia, queueStateChanged, ratingFor, skipCurrent, useAnalysisQueue } from './analyzer';
@@ -186,7 +187,7 @@ export function sameGames(a: GamesData, b: GamesData): boolean {
 
 export function parseGamesFile(text: string): GamesData {
   const json = JSON.parse(text);
-  if (json?.version !== 1 || !Array.isArray(json.games)) throw new Error('This is not a games file of this app.');
+  if (json?.version !== 1 || !Array.isArray(json.games)) throw new Error(t('ms.notGamesFile'));
   return { version: 1, games: json.games, deleted: json.deleted ?? {} };
 }
 

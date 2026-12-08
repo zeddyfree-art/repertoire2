@@ -115,7 +115,7 @@ export function fromLichessJson(g: LichessGameJson): PgnGame | string {
 
 export class LichessUserNotFound extends Error {
   constructor(user: string) {
-    super(`Lichess has no player called “${user}”.`);
+    super(t('ms.noPlayer', { user }));
   }
 }
 

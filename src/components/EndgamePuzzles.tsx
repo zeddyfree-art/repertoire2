@@ -52,7 +52,7 @@ export function PuzzleSession({ test, count: asked, difficulty, onExit }: { test
       const own = pool[taken.current];
       if (own) taken.current++;
       const p = own ?? (test.courseOnly ? null : await nextPuzzle(test.theme, difficulty, undefined, test.filter));
-      if (!p) throw new Error('No more positions in this test.');
+      if (!p) throw new Error(t('epz.noMore'));
       if (!st.current.alive) return;
       st.current = { ...st.current, step: 0, failed: false, recorded: false, fen: p.fen };
       setPuzzle(p);

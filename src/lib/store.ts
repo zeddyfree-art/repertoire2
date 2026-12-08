@@ -647,7 +647,7 @@ export function exportBackup(data: AppData): string {
 export function parseBackup(text: string): AppData {
   const json = JSON.parse(text);
   if (json?.version !== 1 || !Array.isArray(json.profiles) || !Array.isArray(json.repertoires)) {
-    throw new Error('This is not a valid backup file for this app.');
+    throw new Error(t('ms.notBackup'));
   }
   return json as AppData;
 }

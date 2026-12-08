@@ -2,6 +2,7 @@
 // The clock of the side to move runs from the first move on; the increment is added after each move made on a
 // running clock. All times in milliseconds.
 import type { Side } from './chess';
+import { t } from './i18n';
 
 export interface TimeControl {
   /** Minutes per side; 0 = no clock. */
@@ -67,7 +68,7 @@ export function showTime(ms: number): string {
 }
 
 /** "5+3" / "No clock". */
-export const tcLabel = (tc: TimeControl | undefined) => (hasClock(tc) ? `${tc.minutes}+${tc.increment}` : 'No clock');
+export const tcLabel = (tc: TimeControl | undefined) => (hasClock(tc) ? `${tc.minutes}+${tc.increment}` : t('ms.noClock'));
 
 /** As in PGN headers and on Lichess: seconds + increment ("300+3"). */
 export const tcPgn = (tc: TimeControl) => `${tc.minutes * 60}+${tc.increment}`;
