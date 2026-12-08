@@ -28,6 +28,7 @@ import { Icon } from './Icon';
 import { RatingChart } from './RatingChart';
 import { RatingDiff } from './RatingDiff';
 import { RepScopePicker } from './RepScopePicker';
+import { localized, rich, t, useLang, type MessageKey } from '../lib/i18n';
 
 interface GameConfig {
   start: PlayedMove[];
@@ -54,12 +55,12 @@ interface GameConfig {
 const drawColour = (): Side => (Math.random() < 0.5 ? 'white' : 'black');
 
 export function levelName(level: number): string {
-  if (level < 1000) return 'beginner';
-  if (level < 1400) return 'casual player';
-  if (level < 1800) return 'club player';
-  if (level < 2100) return 'strong club player';
-  if (level < 2400) return 'expert';
-  return 'master';
+  if (level < 1000) return t('pv.lvBeginner');
+  if (level < 1400) return t('pv.lvCasual');
+  if (level < 1800) return t('pv.lvClub');
+  if (level < 2100) return t('pv.lvStrongClub');
+  if (level < 2400) return t('pv.lvExpert');
+  return t('pv.lvMaster');
 }
 
 function readPrefs(): Partial<{ level: number; mode: OpponentSettings['mode']; coach: boolean; hints: boolean; colours: boolean; tc: TimeControl; rated: boolean; random: boolean }> {
@@ -116,6 +117,7 @@ function clearCurrent(startedAt: number) {
 }
 
 export function PlayView() {
+  useLang();
   const profileId = useApp((s) => s.data.activeProfileId);
   const [session, setSession] = useState<{ config: GameConfig; resume?: Resume } | null>(() => {
     const cur = readCurrent(profileId);
@@ -191,21 +193,21 @@ function WhenMaiaReady({ children, onGiveUp }: { children: React.ReactNode; onGi
   if (ready) return <>{children}</>;
   return (
     <div style={{ maxWidth: 560, margin: '40px auto' }} className="card card-pad stack">
-      <h2>Your rated game</h2>
+      <h2>{t('pv.ratedGame')}</h2>
       {error ? (
         <>
           <div className="notice error small">{error}</div>
           <div className="row wrap">
             <button className="btn primary" onClick={() => setAttempt((a) => a + 1)}>
-              Try again
+              {t('pv.tryAgain')}
             </button>
             <button className="btn ghost" onClick={onGiveUp}>
-              Give up (counts as a loss)
+              {t('pv.giveUp')}
             </button>
           </div>
         </>
       ) : (
-        <div className="muted">Resuming… (loading the opponent; the clocks wait)</div>
+        <div className="muted">{t('pv.resuming')}</div>
       )}
     </div>
   );
@@ -229,7 +231,7 @@ function TimeSetting({ tc, onChange }: { tc: TimeControl; onChange: (tc: TimeCon
   return (
     <div className="field">
       <label>
-        Time: <span className="num">{hasClock(tc) ? `${tc.minutes} min + ${tc.increment} s` : 'no clock'}</span>
+        {rich('pv.time', { tc: <span className="num">{hasClock(tc) ? t('pv.tc', { m: tc.minutes, s: tc.increment }) : t('pv.noClock')}</span> })}
       </label>
       <div className="row wrap" style={{ gap: 6 }}>
         {TC_PRESETS.map((p) => (
@@ -244,11 +246,11 @@ function TimeSetting({ tc, onChange }: { tc: TimeControl; onChange: (tc: TimeCon
       </div>
       <div className="tc-sliders">
         <label className="small muted">
-          Minutes per side <b className="num">{tc.minutes || '∞'}</b>
+          {rich('pv.minutes', { n: <b className="num">{tc.minutes || '∞'}</b> })}
           <input type="range" min={0} max={60} step={1} value={tc.minutes} onChange={(e) => onChange({ ...tc, minutes: Number(e.target.value) })} />
         </label>
         <label className={`small muted ${hasClock(tc) ? '' : 'disabled'}`}>
-          Increment per move <b className="num">{tc.increment} s</b>
+          {rich('pv.increment', { n: <b className="num">{tc.increment} s</b> })}
           <input
             type="range"
             min={0}
@@ -260,7 +262,7 @@ function TimeSetting({ tc, onChange }: { tc: TimeControl; onChange: (tc: TimeCon
           />
         </label>
       </div>
-      <div className="help">0 minutes: no clock, take all the time you want. With a clock, running out of time loses the game.</div>
+      <div className="help">{t('pv.timeHelp')}</div>
     </div>
   );
 }
@@ -290,14 +292,14 @@ function PlayHistory({ ratings }: { ratings: Ratings }) {
   return (
     <div className="card">
       <div className="section row wrap">
-        <h3>Your practice games</h3>
+        <h3>{t('pv.practiceGames')}</h3>
         <span className="spacer" />
         <span className="small muted">
-          {games.length} {games.length === 1 ? 'game' : 'games'} · {score.w} won, {score.d} drawn, {score.l} lost
+          {t('pv.score', { n: games.length, w: score.w, d: score.d, l: score.l })}
         </span>
       </div>
       <div className="section small muted" style={{ paddingTop: 0 }}>
-        Open a game for the analysis: its key moments, and your mistakes as training cards.
+        {t('pv.openHelp')}
       </div>
       <div className="game-list">
         {shown.map((g) => (
@@ -307,7 +309,7 @@ function PlayHistory({ ratings }: { ratings: Ratings }) {
       {games.length > shown.length && (
         <div className="section">
           <button className="btn sm ghost" onClick={() => setShowAll(true)}>
-            Show all {games.length}
+            {t('pv.showAll', { n: games.length })}
           </button>
         </div>
       )}
@@ -334,27 +336,27 @@ function RatingCard({ ratings, preferred }: { ratings: PlayerRatings; preferred:
   const book = useMemo(() => {
     const id = shownRun.run.repId;
     if (id === ALL_IN_PLAY)
-      return { label: 'Your whole repertoire (in play)', side: null, ...bookStats(shownRun.games, (side) => scopedReps(reps, profile.id, side, ALL_IN_PLAY)) };
+      return { label: t('pv.wholeInPlay'), side: null, ...bookStats(shownRun.games, (side) => scopedReps(reps, profile.id, side, ALL_IN_PLAY)) };
     const rep = id ? reps.find((r) => r.id === id) : undefined;
     return rep
-      ? { label: `${rep.name} (${rep.side === 'white' ? '♔ White' : '♚ Black'})`, side: rep.side, ...bookStats(shownRun.games, (side) => (side === rep.side ? [rep] : [])) }
+      ? { label: `${rep.name} (${rep.side === 'white' ? `♔ ${t('hv.white')}` : `♚ ${t('hv.black')}`})`, side: rep.side, ...bookStats(shownRun.games, (side) => (side === rep.side ? [rep] : [])) }
       : null;
   }, [shownRun, reps, profile.id]);
   if (!ratings.runs.some((r) => r.games.length) && ratings.runs.length === 1) return null;
   const isCurrent = shownRun === ratings.current;
   const { won, drawn, lost } = shownRun.record;
-  const repName = (id?: string) => (id === ALL_IN_PLAY ? 'whole repertoire' : reps.find((r) => r.id === id)?.name);
+  const repName = (id?: string) => (id === ALL_IN_PLAY ? t('pv.whole') : reps.find((r) => r.id === id)?.name);
   return (
     <div className="card card-pad stack">
       <div className="row wrap">
-        <h3>Your rating against Maia</h3>
+        <h3>{t('pv.ratingTitle')}</h3>
         <span className="spacer" />
-        <button className="btn sm" onClick={() => setCreating(true)} title="Start all ratings again at 400; this run stays to look back on">
-          <Icon name="refresh" size={14} /> New run…
+        <button className="btn sm" onClick={() => setCreating(true)} title={t('pv.newRunTitle')}>
+          <Icon name="refresh" size={14} /> {t('pv.newRun')}
         </button>
       </div>
       {ratings.runs.length > 1 && (
-        <div className="row wrap" style={{ gap: 6 }} role="tablist" aria-label="Runs">
+        <div className="row wrap" style={{ gap: 6 }} role="tablist" aria-label={t('pv.runs')}>
           {ratings.runs.map((r) => (
             <span
               key={r.run.id}
@@ -367,7 +369,7 @@ function RatingCard({ ratings, preferred }: { ratings: PlayerRatings; preferred:
               }}
             >
               {r.run.name}
-              {r === ratings.current ? ' · now' : ''}
+              {r === ratings.current ? t('pv.now') : ''}
             </span>
           ))}
         </div>
@@ -375,11 +377,11 @@ function RatingCard({ ratings, preferred }: { ratings: PlayerRatings; preferred:
       <div className="small muted run-summary">
         <b>{shownRun.run.name}</b>
         {repName(shownRun.run.repId) ? ` · ${repName(shownRun.run.repId)}` : ''}
-        {shownRun.run.startedAt ? ` · started ${formatDate(shownRun.run.startedAt)}` : ''}
-        {` · ${shownRun.games.length} ${shownRun.games.length === 1 ? 'game' : 'games'}`}
-        {shownRun.games.length ? ` · ${won} won, ${drawn} drawn, ${lost} lost` : ''}
-        {shownRun.peak ? ` · peak ${Math.round(shownRun.peak.rating)} (${CATEGORY_NAMES[shownRun.peak.category].toLowerCase()})` : ''}
-        {!isCurrent ? ' · finished' : ''}
+        {shownRun.run.startedAt ? t('pv.started', { date: formatDate(shownRun.run.startedAt) }) : ''}
+        {t('pv.games', { n: shownRun.games.length })}
+        {shownRun.games.length ? t('pv.record', { w: won, d: drawn, l: lost }) : ''}
+        {shownRun.peak ? t('pv.peak', { n: Math.round(shownRun.peak.rating), cat: CATEGORY_NAMES[shownRun.peak.category].toLowerCase() }) : ''}
+        {!isCurrent ? t('pv.finished') : ''}
       </div>
       <div className="rating-tiles" role="tablist">
         {RATING_CATEGORIES.map((c) => {
@@ -392,11 +394,11 @@ function RatingCard({ ratings, preferred }: { ratings: PlayerRatings; preferred:
               className={`stat rating-tile ${r.games ? '' : 'faint'} ${c === shown ? 'on' : ''}`}
               disabled={!r.games}
               onClick={() => setPicked(c)}
-              title={r.games ? `Show the ${CATEGORY_NAMES[c].toLowerCase()} graph` : undefined}
+              title={r.games ? t('pv.showGraph', { cat: CATEGORY_NAMES[c].toLowerCase() }) : undefined}
             >
               <b>{showRating(r)}</b>
               <span>
-                {CATEGORY_NAMES[c]} · {r.games} {r.games === 1 ? 'game' : 'games'}
+                {t('pv.catGames', { cat: CATEGORY_NAMES[c], n: r.games })}
               </span>
             </button>
           );
@@ -405,28 +407,30 @@ function RatingCard({ ratings, preferred }: { ratings: PlayerRatings; preferred:
       {shown ? (
         <RatingChart ratings={shownRun.ratings} category={shown} games={games} />
       ) : (
-        <div className="small faint">No rated games in this run yet: every rating starts at 400.</div>
+        <div className="small faint">{t('pv.noRated')}</div>
       )}
       {book && (
         <div className="notice small book-stats">
           <b>{book.label}</b>
           {book.games ? (
             <>
-              {' '}
-              · {book.games} {book.games === 1 ? 'game' : 'games'}
-              {book.side ? ` with ${book.side}` : ''}: in your preparation for{' '}
-              <b>{book.avgMoves.toFixed(1)}</b> moves on average · <b>you left it</b> {book.youLeft}× · Maia left it {book.theyLeft}× ·
-              end of your preparation {book.end}×
+              {' · '}
+              {rich('pv.book', {
+                n: book.games,
+                side: book.side ? t('pv.withSide', { side: t(book.side === 'white' ? 'side.white' : 'side.black') }) : '',
+                avg: book.avgMoves.toFixed(1),
+                you: book.youLeft,
+                maia: book.theyLeft,
+                end: book.end,
+              })}
             </>
           ) : (
-            <> · no rated games{book.side ? ` with ${book.side}` : ''} in this run yet.</>
+            <>{t('pv.noRatedSide', { side: book.side ? t('pv.withSide', { side: t(book.side === 'white' ? 'side.white' : 'side.black') }) : '' })}</>
           )}
         </div>
       )}
       <div className="help">
-        Glicko-2, as on Lichess, one rating per tempo; every run starts at 400. A “?” means provisional: not enough games
-        yet to be sure, so the rating still moves in big steps. Maia here plays like a person (it does not always play its
-        favourite move), so this is a rating on its own scale, close to Lichess but not the same.
+        {t('pv.glicko')}
       </div>
       {creating && <NewRunDialog profile={profile} runs={ratings.runs.length} onClose={() => setCreating(false)} />}
     </div>
@@ -463,11 +467,11 @@ function NewRunDialog({ profile, runs, onClose }: { profile: Profile; runs: numb
   const [name, setName] = useState('');
   const [repId, setRepId] = useState('');
   const start = () => {
-    const run: RatingRun = { id: crypto.randomUUID(), name: name.trim() || `Run ${runs + 1}`, startedAt: Date.now(), ...(repId ? { repId } : {}) };
+    const run: RatingRun = { id: crypto.randomUUID(), name: name.trim() || t('pv.runN', { n: runs + 1 }), startedAt: Date.now(), ...(repId ? { repId } : {}) };
     updateProfile(profile.id, { ratingRuns: [...(profile.ratingRuns ?? []), run] });
     onClose();
-    showToast(`${run.name} started: every rating at 400`, {
-      label: 'Undo',
+    showToast(t('pv.runStarted', { name: run.name }), {
+      label: t('tr.undo'),
       run: () => {
         const p = useApp.getState().data.profiles.find((x) => x.id === profile.id);
         if (p) updateProfile(p.id, { ratingRuns: (p.ratingRuns ?? []).filter((r) => r.id !== run.id) });
@@ -475,39 +479,36 @@ function NewRunDialog({ profile, runs, onClose }: { profile: Profile; runs: numb
     });
   };
   return (
-    <Dialog title="Start a new run" onClose={onClose}>
+    <Dialog title={t('pv.newRunDialog')} onClose={onClose}>
       <div className="stack" style={{ gap: 12 }}>
         <div className="small">
-          Every rating (bullet, blitz, rapid, classical) starts again at 400, as in a speedrun: beat stronger and stronger
-          bots to climb. Your earlier runs stay, with their games and graphs, to look back on.
+          {t('pv.newRunHelp')}
         </div>
         <div className="field">
-          <label className="small">Name</label>
-          <input className="input" autoFocus value={name} placeholder={`e.g. Caro-Kann speedrun (or “Run ${runs + 1}”)`} onChange={(e) => setName(e.target.value)} />
+          <label className="small">{t('pv.name')}</label>
+          <input className="input" autoFocus value={name} placeholder={t('pv.runPlaceholder', { n: runs + 1 })} onChange={(e) => setName(e.target.value)} />
         </div>
         <div className="field">
-          <label className="small">About an opening (optional)</label>
+          <label className="small">{t('pv.aboutOpening')}</label>
           <select className="input" value={repId} onChange={(e) => setRepId(e.target.value)}>
-            <option value="">No particular opening</option>
-            <option value={ALL_IN_PLAY}>Your whole repertoire: all in play, random colour</option>
+            <option value="">{t('pv.noOpening')}</option>
+            <option value={ALL_IN_PLAY}>{t('pv.wholeRandom')}</option>
             {reps.map((r) => (
               <option key={r.id} value={r.id}>
-                {r.name} ({r.side === 'white' ? 'White' : 'Black'})
+                {r.name} ({t(r.side === 'white' ? 'hv.white' : 'hv.black')})
               </option>
             ))}
           </select>
           <div className="help">
-            For a new opening: the run shows how long your rated games with its colour stayed in your preparation, and who
-            left it first — you or Maia. New games are played with its colour. With your whole repertoire, the colour is
-            drawn for each game and every game is checked against your repertoires in play for its colour.
+            {t('pv.runRepHelp')}
           </div>
         </div>
         <div className="row" style={{ justifyContent: 'flex-end' }}>
           <button className="btn ghost" onClick={onClose}>
-            Cancel
+            {t('tr.cancel')}
           </button>
           <button className="btn primary" onClick={start}>
-            Start the run
+            {t('pv.startRun')}
           </button>
         </div>
       </div>
@@ -537,10 +538,10 @@ function RatedSetting(props: {
     <div className="field">
       <label className={`row ${canRate ? '' : 'disabled'}`} style={{ cursor: canRate ? 'pointer' : 'default' }}>
         <input type="checkbox" checked={rated && canRate} disabled={!canRate} onChange={(e) => props.onRated(e.target.checked)} />
-        <b>Rated</b>
+        <b>{t('pv.rated')}</b>
         {canRate && (
           <span className="muted">
-            · your {props.category} rating <b className="num">{showRating(current)}</b>
+            {rich('pv.yourRating', { cat: props.category, n: <b className="num">{showRating(current)}</b> })}
             {props.run ? ` · ${props.run}` : ''}
           </span>
         )}
@@ -550,14 +551,16 @@ function RatedSetting(props: {
       ) : rated ? (
         <>
           <div className="help">
-            Against Maia {level}: win <span className="rating-diff up">{signed(s.win)}</span> · draw{' '}
-            <span className={`rating-diff ${s.draw > 0 ? 'up' : s.draw < 0 ? 'down' : ''}`}>{signed(s.draw)}</span> · loss{' '}
-            <span className="rating-diff down">{signed(s.loss)}</span>. No take-backs and no repertoire hints. If you leave
-            during the game, it waits for you here, but your clock keeps running.
+            {rich('pv.stakes', {
+              level,
+              win: <span className="rating-diff up">{signed(s.win)}</span>,
+              draw: <span className={`rating-diff ${s.draw > 0 ? 'up' : s.draw < 0 ? 'down' : ''}`}>{signed(s.draw)}</span>,
+              loss: <span className="rating-diff down">{signed(s.loss)}</span>,
+            })}
           </div>
           {fair !== level && (
             <div className="help row wrap" style={{ gap: 6 }}>
-              A fair opponent for you now:
+              {t('pv.fair')}
               <button className="btn sm" onClick={() => props.onLevel(fair)}>
                 Maia {fair}
               </button>
@@ -565,7 +568,7 @@ function RatedSetting(props: {
           )}
         </>
       ) : (
-        <div className="help">Casual: take-backs and hints allowed; your rating stays as it is.</div>
+        <div className="help">{t('pv.casualHelp')}</div>
       )}
     </div>
   );
@@ -618,7 +621,7 @@ function ReplyChooser(props: {
 }) {
   const { replies, unticked } = props;
   const [all, setAll] = useState(false);
-  if (!replies) return <div className="small muted">Looking up the opponent’s moves here…</div>;
+  if (!replies) return <div className="small muted">{t('pv.lookingUp')}</div>;
   if (!replies.length) return null;
   // The most played ones and every prepared one; the rest on request.
   const shown = all ? replies : replies.filter((r, i) => i < 8 || r.prepared);
@@ -626,28 +629,28 @@ function ReplyChooser(props: {
   const label = (san: string) => `${Math.floor(props.moveNo / 2) + 1}${props.moveNo % 2 ? '…' : '.'}${san}`;
   return (
     <div className="stack reply-chooser" style={{ gap: 6 }}>
-      <div className="small muted">The opponent’s first move — untick the ones you do not want to meet (for instance the main line, to practise the sidelines):</div>
+      <div className="small muted">{t('pv.firstMove')}</div>
       <div className="row wrap" style={{ gap: 6 }}>
         {shown.map((r) => (
           <label key={r.san} className={`chip ${unticked.has(r.san) ? '' : 'on'}`} style={{ cursor: 'pointer' }}>
             <input type="checkbox" checked={!unticked.has(r.san)} onChange={() => props.onToggle(r.san)} style={{ margin: 0 }} />
             <b>{label(r.san)}</b>
-            <span className="faint num">{r.share ? `${Math.round(r.share * 1000) / 10}%` : 'rare'}</span>
-            {!r.prepared && <span className="faint" title="Not in your repertoire yet: you are on your own">· not prepared</span>}
+            <span className="faint num">{r.share ? `${Math.round(r.share * 1000) / 10}%` : t('pv.rare')}</span>
+            {!r.prepared && <span className="faint" title={t('pv.notPreparedTitle')}>{t('pv.notPrepared')}</span>}
           </label>
         ))}
         {!all && shown.length < replies.length && (
           <button className="btn sm ghost" onClick={() => setAll(true)}>
-            {replies.length - shown.length} more
+            {t('pv.more', { n: replies.length - shown.length })}
           </button>
         )}
       </div>
-      {!getToken() && <div className="small faint">Connect Lichess (Settings) to see every move people play here, not only your prepared ones.</div>}
+      {!getToken() && <div className="small faint">{t('pv.connect')}</div>}
       <label className="row small" style={{ gap: 6, cursor: 'pointer', fontWeight: 400 }}>
         <input type="checkbox" checked={props.series} onChange={(e) => props.onSeries(e.target.checked)} />
-        Each one once, the most played first: a series of {chosen} {chosen === 1 ? 'game' : 'games'}
+        {t('pv.series', { n: chosen })}
       </label>
-      {chosen === 0 && <div className="small notice">Tick at least one move.</div>}
+      {chosen === 0 && <div className="small notice">{t('pv.tickOne')}</div>}
     </div>
   );
 }
@@ -760,42 +763,42 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
     <div className="stack studio-play-setup">
       <div className="card card-pad stack studio-play-config" style={{ gap: 16 }}>
         <div className="studio-play-intro">
-          <div className="studio-mini-kicker">YOUR NEXT GAME</div>
-          <h2>Choose your challenge</h2>
-          <div className="muted">Against a human-like opponent: it plays like a real person of the chosen rating.</div>
+          <div className="studio-mini-kicker">{t('pv.kicker')}</div>
+          <h2>{t('pv.choose')}</h2>
+          <div className="muted">{t('pv.chooseLead')}</div>
         </div>
-        <div className="studio-play-modes" role="group" aria-label="Game type">
+        <div className="studio-play-modes" role="group" aria-label={t('pv.gameType')}>
           <button type="button" className={!isRated ? 'on' : ''} aria-pressed={!isRated}
             onClick={() => { setRated(false); setTc({ minutes: 0, increment: 0 }); }}>
             <Icon name="train" size={18}/>
-            <span><b>Casual practice</b><small>Learn at your own pace</small></span>
+            <span><b>{t('pv.casual')}</b><small>{t('pv.casualLead')}</small></span>
           </button>
           <button type="button" className={isRated ? 'on' : ''} aria-pressed={isRated}
             disabled={start.length !== 0}
-            title={start.length ? 'Rated games must start from the initial position' : 'Play with a clock and track your Maia rating'}
+            title={t(start.length ? 'pv.ratedOnlyStart' : 'pv.ratedTitle')}
             onClick={() => { setRated(true); if (!hasClock(tc)) setTc({ minutes: 10, increment: 5 }); }}>
             <Icon name="target" size={18}/>
-            <span><b>Rated challenge</b><small>Timed games and rating</small></span>
+            <span><b>{t('pv.ratedChallenge')}</b><small>{t('pv.ratedLead')}</small></span>
           </button>
         </div>
 
         <div className="field">
-          <label>Start from</label>
+          <label>{t('pv.startFrom')}</label>
           <div className="row wrap">
             <span>
               {setup?.label ? (
                 <>
-                  {setup.label} <span className="muted small">({start.length ? `move ${Math.floor(start.length / 2) + 1}, ${turnOfKey(start.at(-1)!.to)} to move` : 'start'})</span>
+                  {setup.label} <span className="muted small">({start.length ? t('pv.moveToMove', { n: Math.floor(start.length / 2) + 1, side: t(turnOfKey(start.at(-1)!.to) === 'white' ? 'side.white' : 'side.black') }) : t('pv.startShort')})</span>
                 </>
               ) : start.length ? (
                 formatLine(start.map((m) => m.san))
               ) : (
-                'the starting position'
+                t('pv.startPos')
               )}
             </span>
             {start.length > 0 && (
               <button className="btn sm ghost" onClick={() => playFrom([])}>
-                <Icon name="x" size={14} /> from move 1
+                <Icon name="x" size={14} /> {t('pv.fromMove1')}
               </button>
             )}
           </div>
@@ -820,7 +823,7 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
 
         <div className="field">
           <label>
-            Opponent strength: <span className="num">{shownLevel}</span> <span className="muted">({levelName(shownLevel)})</span>
+            {rich('pv.strength', { n: <span className="num">{shownLevel}</span>, name: <span className="muted">({levelName(shownLevel)})</span> })}
           </label>
           <input type="range" min={MAIA_MIN} max={MAIA_MAX} step={100} value={shownLevel} onChange={(e) => chooseLevel(Number(e.target.value))} />
           <div className="range-scale small faint">
@@ -830,23 +833,23 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
               className="range-mark"
               style={{ left: `${Math.min(82, Math.max(18, (((isRated ? current.rating : profileRating(profile)) - MAIA_MIN) / (MAIA_MAX - MAIA_MIN)) * 100))}%` }}
             >
-              {isRated && category ? `your ${CATEGORY_NAMES[category].toLowerCase()} rating ${showRating(current)}` : `your rating ≈ ${profileRating(profile)}`}
+              {isRated && category ? t('pv.yourCatRating', { cat: CATEGORY_NAMES[category].toLowerCase(), n: showRating(current) }) : t('pv.yourRatingAbout', { n: profileRating(profile) })}
             </span>
             <span>{MAIA_MAX}</span>
           </div>
         </div>
 
         <div className="field">
-          <label>You play</label>
+          <label>{t('pv.youPlay')}</label>
           <div className="row wrap">
             <button className={`btn ${color === 'white' ? 'primary' : ''}`} onClick={() => setColor('white')}>
-              ♔ White
+              ♔ {t('hv.white')}
             </button>
-            <button className={`btn ${color === 'random' ? 'primary' : ''}`} onClick={() => setColor('random')} title="White or Black, drawn for each game">
-              <span className="half-dot" aria-hidden /> Random
+            <button className={`btn ${color === 'random' ? 'primary' : ''}`} onClick={() => setColor('random')} title={t('pv.randomTitle')}>
+              <span className="half-dot" aria-hidden /> {t('pv.random')}
             </button>
             <button className={`btn ${color === 'black' ? 'primary' : ''}`} onClick={() => setColor('black')}>
-              ♚ Black
+              ♚ {t('hv.black')}
             </button>
           </div>
         </div>
@@ -856,7 +859,7 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
         <RatedSetting
           rated={rated}
           canRate={canRate}
-          reason={!category ? 'Rated games need a clock.' : 'Rated games start from the starting position; this one is casual.'}
+          reason={t(!category ? 'pv.needClock' : 'pv.casualFromPos')}
           current={current}
           run={run.id === 'first' ? null : run.name}
           category={category ? CATEGORY_NAMES[category].toLowerCase() : ''}
@@ -868,69 +871,65 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
         />
 
         <div className="field">
-          <label>Opponent's opening choices</label>
+          <label>{t('pv.choices')}</label>
           <label className={`row ${isRated ? 'disabled' : ''}`} style={{ alignItems: 'flex-start', cursor: isRated ? 'default' : 'pointer' }}>
             <input type="radio" checked={isRated || mode === 'realistic'} disabled={isRated} onChange={() => setMode('realistic')} style={{ marginTop: 4 }} />
             <span>
-              <b>Like real opponents</b>
+              <b>{t('pv.realistic')}</b>
               <div className="help">
-                Plays what people at this level actually play (Lichess database), then thinks for itself. Tests whether your
-                preparation holds up — including moves you have not prepared.
+                {t('pv.realisticHelp')}
               </div>
             </span>
           </label>
           <label className={`row ${isRated ? 'disabled' : ''}`} style={{ alignItems: 'flex-start', cursor: isRated ? 'default' : 'pointer' }}>
             <input type="radio" checked={!isRated && mode === 'repertoire'} disabled={isRated} onChange={() => setMode('repertoire')} style={{ marginTop: 4 }} />
             <span>
-              <b>Stay inside my repertoire</b>
+              <b>{t('pv.inside')}</b>
               <div className="help">
-                Follows your prepared lines as long as they last (popular replies more often), then plays on as a human
-                would. Good for rehearsing what you studied.
+                {t('pv.insideHelp')}
               </div>
             </span>
           </label>
           <label className={`row ${isRated ? 'disabled' : ''}`} style={{ alignItems: 'flex-start', cursor: isRated ? 'default' : 'pointer' }}>
             <input type="radio" checked={!isRated && mode === 'weak'} disabled={isRated} onChange={() => setMode('weak')} style={{ marginTop: 4 }} />
             <span>
-              <b>Aim at my weak spots</b>
+              <b>{t('pv.weak')}</b>
               <div className="help">
-                Also inside your repertoire, but it steers towards the lines you know least well: moves that are due, that
-                you keep missing, or that you have not learned yet.
+                {t('pv.weakHelp')}
               </div>
             </span>
           </label>
-          {isRated && <div className="help">In a rated game the opponent always plays like real opponents.</div>}
+          {isRated && <div className="help">{t('pv.ratedReal')}</div>}
           {!getToken() && (
-            <div className="help">Tip: connect Lichess in Settings so the opponent can use real game statistics.</div>
+            <div className="help">{t('pv.tipConnect')}</div>
           )}
         </div>
 
         <div className="field">
-          <label>Help during the game{isRated ? ' (not in rated games)' : ''}</label>
+          <label>{t('pv.help')}{isRated ? t('pv.notRated') : ''}</label>
           <label className={`row ${isRated ? 'disabled' : ''}`} style={{ cursor: isRated ? 'default' : 'pointer', fontWeight: 400 }}>
             <input type="checkbox" checked={coach && !isRated} disabled={isRated} onChange={(e) => setCoach(e.target.checked)} />
-            Tell me when I leave my repertoire
+            {t('pv.coach')}
           </label>
           <label className={`row ${isRated ? 'disabled' : ''}`} style={{ cursor: isRated ? 'default' : 'pointer', fontWeight: 400 }}>
             <input type="checkbox" checked={hints && !isRated} disabled={isRated} onChange={(e) => setHints(e.target.checked)} />
-            Show my prepared move when I pick up a piece — only for moves I am still learning
+            {t('pv.hints')}
           </label>
           <label className={`row ${isRated ? 'disabled' : ''}`} style={{ cursor: isRated ? 'default' : 'pointer', fontWeight: 400 }}>
             <input type="checkbox" checked={colours && !isRated} disabled={isRated} onChange={(e) => setColours(e.target.checked)} />
-            Colour my moves: good, inaccuracy, mistake, blunder (the engine judges each move as you play)
+            {t('pv.colours')}
           </label>
         </div>
         <div className="field">
-          <RepScopePicker profileId={profile.id} side={color === 'random' ? undefined : color} label="Your repertoire:" />
+          <RepScopePicker profileId={profile.id} side={color === 'random' ? undefined : color} label={t('pv.scopeLabel')} />
           <div className="help">
-            What your moves are checked against: the “in your repertoire” mark, the hints, and the opponent that stays inside
-            your repertoire. One repertoire counts for its own colour; the other colour keeps all in play.
+            {t('pv.scopeHelp')}
           </div>
         </div>
 
         {maia.status === 'downloading' && (
           <div className="stack" style={{ gap: 4 }}>
-            <div className="small muted">Downloading Maia… {maia.progress}%</div>
+            <div className="small muted">{t('pv.downloading', { n: maia.progress })}</div>
             <div className="progress">
               <div style={{ width: `${maia.progress}%` }} />
             </div>
@@ -941,16 +940,15 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
         <div className="row wrap">
           <button className="btn primary" disabled={busy || (choosing && !!replies?.length && chosen.length === 0)} onClick={go}>
             <Icon name="play" size={16} />{' '}
-            {busy ? 'Preparing…' : downloaded === false ? `Download Maia (±${MAIA_DOWNLOAD_MB} MB) and start` : 'Start game'}
+            {busy ? t('pv.preparing') : downloaded === false ? t('pv.download', { mb: MAIA_DOWNLOAD_MB }) : t('pv.startGame')}
           </button>
-          {downloaded === false && <span className="small muted">One-time download, then it works offline too.</span>}
+          {downloaded === false && <span className="small muted">{t('pv.oneTime')}</span>}
         </div>
       </div>
       <RatingCard ratings={ratings} preferred={category} />
       <PlayHistory ratings={ratings} />
       <div className="help">
-        Opponent: Maia-3 by the CSSLab (University of Toronto) — a network trained on millions of human games that predicts
-        what a player of a given rating would play. In the opening it uses the Lichess database at the same level, like Noctie.
+        {t('pv.maiaAbout')}
       </div>
     </div>
   );
@@ -965,7 +963,7 @@ interface Result {
 }
 
 const winner = (side: Side): GameResult => (side === 'white' ? '1-0' : '0-1');
-const sideName = (side: Side) => (side === 'white' ? 'White' : 'Black');
+const sideName = (side: Side) => t(side === 'white' ? 'pv.white' : 'pv.black');
 const otherSide = (side: Side): Side => (side === 'white' ? 'black' : 'white');
 
 function isGameOver(key: string, history: string[]): Result | null {
@@ -974,11 +972,11 @@ function isGameOver(key: string, history: string[]): Result | null {
   if (outcome) {
     if (!outcome.winner)
       return pos.isStalemate()
-        ? { text: 'Draw by stalemate', result: '1/2-1/2', termination: 'Stalemate' }
-        : { text: 'Draw (insufficient material)', result: '1/2-1/2', termination: 'Insufficient material' };
-    return { text: `${sideName(outcome.winner)} wins by checkmate`, result: winner(outcome.winner), termination: 'Checkmate' };
+        ? { text: t('pv.stalemate'), result: '1/2-1/2', termination: 'Stalemate' }
+        : { text: t('pv.insufficient'), result: '1/2-1/2', termination: 'Insufficient material' };
+    return { text: t('pv.mate', { side: sideName(outcome.winner) }), result: winner(outcome.winner), termination: 'Checkmate' };
   }
-  if (history.filter((k) => k === key).length >= 3) return { text: 'Draw by threefold repetition', result: '1/2-1/2', termination: 'Threefold repetition' };
+  if (history.filter((k) => k === key).length >= 3) return { text: t('pv.threefold'), result: '1/2-1/2', termination: 'Threefold repetition' };
   return null;
 }
 
@@ -986,8 +984,8 @@ function isGameOver(key: string, history: string[]): Result | null {
 function timeout(key: string, side: Side): Result {
   const pos = posFromFen(keyToFen(key));
   if (pos.hasInsufficientMaterial(otherSide(side)))
-    return { text: `Draw: ${sideName(side)} ran out of time, but ${sideName(otherSide(side))} cannot win`, result: '1/2-1/2', termination: 'Time forfeit' };
-  return { text: `${sideName(otherSide(side))} wins on time`, result: winner(otherSide(side)), termination: 'Time forfeit' };
+    return { text: t('pv.timeDraw', { side: sideName(side), other: sideName(otherSide(side)) }), result: '1/2-1/2', termination: 'Time forfeit' };
+  return { text: t('pv.onTime', { side: sideName(otherSide(side)) }), result: winner(otherSide(side)), termination: 'Time forfeit' };
 }
 
 /** One side's clock: big digits, red when low, highlighted while it runs. */
@@ -1005,7 +1003,7 @@ const LOW_TIME = 10_000;
  *  and its material advantage; the number always stays in view. */
 function CapturedPieces({ pieces, color, plus }: { pieces: Captured[]; color: Side; plus: number }) {
   return (
-    <span className="material" title={pieces.length ? `Up in material: ${pieces.join(', ')}` : undefined}>
+    <span className="material" title={pieces.length ? t('pv.up', { pieces: pieces.map((p) => t(`piece.${p}` as MessageKey)).join(', ') }) : undefined}>
       <span className="captured cg-wrap">
         {pieces.map((role, i) =>
           createElement('piece', { key: i, className: `${role} ${color}${i > 0 && pieces[i - 1] !== role ? ' gap' : ''}` }),
@@ -1075,7 +1073,7 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
     // A rated game you leave before it ends is lost, as on Lichess.
     const r: Result | null =
       record.current.result ??
-      (config.rated ? { text: 'You left the game', result: winner(otherSide(config.color)), termination: 'Abandoned' } : null);
+      (config.rated ? { text: t('pv.left'), result: winner(otherSide(config.color)), termination: 'Abandoned' } : null);
     const me = { name: profile.name, elo: profileRating(profile) };
     const maia = { name: 'Maia', elo: config.settings.level };
     const now = Date.now();
@@ -1177,8 +1175,8 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
         setNotice({
           text: (
             <>
-              Game resumed.
-              {c?.running && away >= 1000 ? ` Your clock ran while you were away (${showTime(away)}).` : ''}
+              {t('pv.resumed')}
+              {c?.running && away >= 1000 ? t('pv.ranAway', { time: showTime(away) }) : ''}
             </>
           ),
         });
@@ -1279,7 +1277,7 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
   // The clock ticks while it runs; a flag that falls ends the game.
   useEffect(() => {
     if (!clock?.running || result) return;
-    const t = setInterval(() => {
+    const timer = setInterval(() => {
       const c = clockRef.current;
       if (!c?.running) return;
       const now = Date.now();
@@ -1294,7 +1292,7 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
       }
       setTick((x) => x + 1);
     }, 100);
-    return () => clearInterval(t);
+    return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clock?.running, clock?.since, result]);
 
@@ -1326,9 +1324,9 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
         const leftBook = inBook && !inRep(choice.move.from, choice.move.uci) && preparedAt(key).length > 0;
         play(choice.move, choice.source);
         if (firstMove && !inRep(choice.move.from, choice.move.uci)) {
-          setNotice({ text: <>{choice.move.san}: a move you have not prepared — you are on your own. Afterwards, <b>Open in Build</b> to add your answer.</> });
+          setNotice({ text: rich('pv.notPrepFirst', { san: choice.move.san }) });
         } else if (coach && leftBook) {
-          setNotice({ text: <>The opponent left your preparation with {choice.move.san} — you are on your own now.</> });
+          setNotice({ text: t('pv.oppLeft', { san: choice.move.san }) });
         }
       })
       .catch((e) => !cancelled && setError((e as Error).message))
@@ -1346,7 +1344,7 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
     const prepared = coach && inBook ? preparedAt(key) : [];
     setNotice(
       prepared.length && !prepared.some((p) => p.uci === m.uci)
-        ? { text: <>You left your repertoire: you prepared <b>{prepared.map((p) => p.san).join(' or ')}</b> here.</>, takeback: true }
+        ? { text: rich('pv.youLeft', { moves: prepared.map((p) => p.san).join(t('pv.or')) }), takeback: true }
         : null,
     );
     play(m, 'you');
@@ -1378,9 +1376,9 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
   const status = result
     ? result.text
     : thinking
-      ? `Maia ${config.settings.level} is thinking…`
+      ? t('pv.thinking', { n: config.settings.level })
       : myTurn
-        ? 'Your move'
+        ? t('pv.yourMove')
         : '';
 
   const now = Date.now();
@@ -1420,12 +1418,12 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
         </div>
         <div className="clock-bar">
           <span className="bar-name small muted">
-            You{ratingAtStart ? ` ${showRating(ratingAtStart)}` : ''}
+            {t('pv.you')}{ratingAtStart ? ` ${showRating(ratingAtStart)}` : ''}
             {clock ? ` · ${tcLabel(tc)}` : ''}
-            {config.rated ? ' · rated' : ''}
+            {config.rated ? t('pv.ratedTag') : ''}
           </span>
           <CapturedPieces pieces={taken[config.color]} color={botSide} plus={ahead(config.color)} />
-          {face(config.color, 'You')}
+          {face(config.color, t('pv.you'))}
         </div>
       </div>
       <div className="stack">
@@ -1437,24 +1435,24 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
             <div>
               <b>Maia {config.settings.level}</b>
               <div className="small muted">
-                {levelName(config.settings.level)} · plays {config.color === 'white' ? 'Black' : 'White'} · {tcLabel(tc)}
-                {category ? ` · rated ${CATEGORY_NAMES[category].toLowerCase()}` : ''}
+                {t('pv.plays', { level: levelName(config.settings.level), side: t(config.color === 'white' ? 'side.black' : 'side.white'), tc: tcLabel(tc) })}
+                {category ? t('pv.ratedCat', { cat: CATEGORY_NAMES[category].toLowerCase() }) : ''}
               </div>
             </div>
             <span className="spacer" />
-            {inBook && !config.rated && <span className="badge mine">in your repertoire</span>}
+            {inBook && !config.rated && <span className="badge mine">{t('pv.inRep')}</span>}
           </div>
           <OpeningLabel keys={history} />
           {config.series && (
             <div className="small muted">
-              Sideline {config.series.index + 1} of {config.series.sans.length}: <b>{config.series.sans[config.series.index]}</b>
+              {rich('pv.sideline', { i: config.series.index + 1, n: config.series.sans.length, san: <b>{config.series.sans[config.series.index]}</b> })}
             </div>
           )}
           <div className={`feedback ${result ? 'info' : myTurn ? 'good' : 'info'}`}>{status}</div>
           {colours && <VerdictLine moves={moves} from={config.start.length} verdicts={verdicts} color={config.color} />}
           {result && category && ratingStep && (
             <div className="row wrap rating-result">
-              <span className="muted">{CATEGORY_NAMES[category]} rating</span>
+              <span className="muted">{t('pv.catRating', { cat: CATEGORY_NAMES[category] })}</span>
               <span className="num">{Math.round(ratingStep.before)}</span>→
               <b className="num">{showRating({ rating: ratingStep.after, provisional: ratingStep.provisional })}</b>
               <RatingDiff before={ratingStep.before} after={ratingStep.after} />
@@ -1462,7 +1460,7 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
           )}
           {config.rated && !result && (
             <div className="small muted">
-              Rated game: no take-backs. If you leave, the game waits for you here, but your clock keeps running.
+              {t('pv.ratedNote')}
             </div>
           )}
           {notice && (
@@ -1470,7 +1468,7 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
               <span style={{ flex: 1 }}>{notice.text}</span>
               {notice.takeback && (
                 <button className="btn sm" onClick={takeBack} disabled={flaggedOut}>
-                  Take back
+                  {t('pv.takeBack')}
                 </button>
               )}
             </div>
@@ -1479,7 +1477,7 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
             <div className="notice error small row wrap">
               <span style={{ flex: 1 }}>{error}</span>
               <button className="btn sm" onClick={() => setRetry((r) => r + 1)}>
-                Try again
+                {t('pv.tryAgain')}
               </button>
             </div>
           )}
@@ -1487,49 +1485,49 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
           <div className="row wrap">
             {!config.rated && (
               <button className="btn" onClick={takeBack} disabled={thinking || flaggedOut || moves.length <= config.start.length}>
-                <Icon name="undo" size={16} /> Take back
+                <Icon name="undo" size={16} /> {t('pv.takeBack')}
               </button>
             )}
             {!result ? (
               <button
                 className="btn"
-                onClick={() => finish({ text: `${sideName(botSide)} wins (you resigned)`, result: winner(botSide), termination: 'Resignation' })}
+                onClick={() => finish({ text: t('pv.resigned', { side: sideName(botSide) }), result: winner(botSide), termination: 'Resignation' })}
               >
-                <Icon name="flag" size={16} /> Resign
+                <Icon name="flag" size={16} /> {t('pv.resign')}
               </button>
             ) : (
               <button className="btn primary" onClick={onRematch}>
                 <Icon name="refresh" size={16} />{' '}
                 {config.series
                   ? config.series.index + 1 < config.series.sans.length
-                    ? `Next sideline: ${config.series.sans[config.series.index + 1]} (${config.series.index + 2} of ${config.series.sans.length})`
-                    : 'Series done ✓ — again from the first'
-                  : 'Play again'}
+                    ? t('pv.nextSideline', { san: config.series.sans[config.series.index + 1], i: config.series.index + 2, n: config.series.sans.length })
+                    : t('pv.seriesDone')
+                  : t('pv.again')}
               </button>
             )}
-            <button className="btn icon" onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))} title="Flip board">
+            <button className="btn icon" onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))} title={t('pv.flip')}>
               <Icon name="flip" />
             </button>
           </div>
           {result && (
             <div className="row wrap">
-              <button className="btn primary sm" onClick={() => openGame(id)} title="The engine's analysis of this game, and your mistakes as training cards">
-                <Icon name="games" size={14} /> Analyse this game
+              <button className="btn primary sm" onClick={() => openGame(id)} title={t('pv.analyseTitle')}>
+                <Icon name="games" size={14} /> {t('pv.analyse')}
               </button>
-              <span className="small muted">Saved in your practice games.</span>
+              <span className="small muted">{t('pv.saved')}</span>
             </div>
           )}
           {/* During a rated game: no analysis, no copying the game out (only after it ends). */}
           {!(config.rated && !result) && (
           <div className="row wrap">
-            <button className="btn sm ghost" onClick={() => openLine(moves)} title="Load this game on the build board to add moves to your repertoire">
-              <Icon name="board" size={14} /> Open in Build
+            <button className="btn sm ghost" onClick={() => openLine(moves)} title={t('pv.openBuildTitle')}>
+              <Icon name="board" size={14} /> {t('tr.openBuild')}
             </button>
             <button
               className="btn sm ghost"
-              onClick={() => navigator.clipboard?.writeText(pgn).then(() => showToast('PGN copied'), () => showToast('Could not copy'))}
+              onClick={() => navigator.clipboard?.writeText(pgn).then(() => showToast(t('pv.copied')), () => showToast(t('pv.noCopy')))}
             >
-              <Icon name="copy" size={14} /> Copy PGN
+              <Icon name="copy" size={14} /> {t('pv.copy')}
             </button>
             <a
               className="btn sm ghost"
@@ -1537,18 +1535,17 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
               target="_blank"
               rel="noreferrer"
             >
-              <Icon name="external" size={14} /> Analyse on Lichess
+              <Icon name="external" size={14} /> {t('tr.lichess')}
             </a>
             <span className="spacer" />
             <button className="btn sm ghost" onClick={onNew}>
-              New game…
+              {t('pv.newGame')}
             </button>
           </div>
           )}
         </div>
         <div className="help">
-          Tags: <span className="badge mine">book</span> your prepared line · <span className="badge accent">db</span> Lichess
-          games at this level · <span className="badge">maia</span> the network's own choice.
+          {rich('pv.tags', { book: <span className="badge mine">{t('pv.bookTag')}</span>, db: <span className="badge accent">db</span>, maia: <span className="badge">maia</span> })}
         </div>
       </div>
     </div>
@@ -1563,9 +1560,9 @@ function MoveList({ moves, sources, verdicts }: { moves: PlayedMove[]; sources: 
     const el = box.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [moves.length]);
-  if (!moves.length) return <div className="small faint" style={{ height: 116 }}>No moves yet.</div>;
+  if (!moves.length) return <div className="small faint" style={{ height: 116 }}>{t('pv.noMoves')}</div>;
   const tag = (s: Source) =>
-    s === 'repertoire' ? <span className="badge mine">book</span> : s === 'database' ? <span className="badge accent">db</span> : s === 'maia' ? <span className="badge">maia</span> : null;
+    s === 'repertoire' ? <span className="badge mine">{t('pv.bookTag')}</span> : s === 'database' ? <span className="badge accent">db</span> : s === 'maia' ? <span className="badge">maia</span> : null;
   return (
     // A fixed height: the panel does not grow (and push what is below it) as the game goes on.
     <div ref={box} className="move-list" style={{ height: 116, overflow: 'auto', lineHeight: 2 }}>
@@ -1594,7 +1591,7 @@ interface Verdict {
   best?: string;
 }
 
-const VERDICT_NAMES: Record<VerdictClass, string> = { book: 'Book move', good: 'Good move', inaccuracy: 'Inaccuracy', mistake: 'Mistake', blunder: 'Blunder' };
+const VERDICT_NAMES = localized<VerdictClass>('vd');
 
 /** A move in a game, by its place and its squares (a move taken back and played differently is another move). */
 const verdictId = (ply: number, m: PlayedMove) => `${ply}|${m.from}|${m.uci}`;
@@ -1627,18 +1624,11 @@ function VerdictLine({ moves, from, verdicts, color }: { moves: PlayedMove[]; fr
               <i className={`verdict-dot ${v.cls}`} /> {num(i)}
               {moves[i].san}: <b className={`verdict-text ${v.cls}`}>{VERDICT_NAMES[v.cls]}</b>
               {v.best && (
-                <span className="muted">
-                  {' '}
-                  — {num(i)}
-                  {v.best} was better
-                </span>
+                <span className="muted">{t('pv.wasBetter', { move: `${num(i)}${v.best}` })}</span>
               )}
             </>
           ) : (
-            <span className="faint">
-              {num(i)}
-              {moves[i].san}: judging…
-            </span>
+            <span className="faint">{t('pv.judging', { move: `${num(i)}${moves[i].san}` })}</span>
           )}
         </>
       )}
