@@ -456,9 +456,9 @@ export const core = {
     nl: 'Taal van de app',
   },
   'set.languageHelp': {
-    en: 'The translation is new: menus, page headings and settings are translated first, the rest of the app follows step by step and stays in English until then. Kept on this device.',
-    es: 'La traducción es nueva: primero se han traducido los menús, los títulos de las páginas y los ajustes; el resto de la aplicación seguirá poco a poco y, hasta entonces, se mostrará en inglés. Se guarda en este dispositivo.',
-    nl: 'De vertaling is nieuw: menu’s, paginakoppen en instellingen zijn als eerste vertaald, de rest van de app volgt stap voor stap en blijft tot dan Engels. Wordt op dit apparaat bewaard.',
+    en: 'The translation is new: if a text reads oddly, send feedback with the screen and the text. Chess opening names stay as Lichess has them. Kept on this device.',
+    es: 'La traducción es nueva: si un texto suena raro, envía tus comentarios con la pantalla y el texto. Los nombres de las aperturas se quedan como los tiene Lichess. Se guarda en este dispositivo.',
+    nl: 'De vertaling is nieuw: leest een tekst vreemd, stuur dan feedback met het scherm en de tekst. Namen van openingen blijven zoals Lichess ze heeft. Wordt op dit apparaat bewaard.',
   },
   'set.requestLanguage': {
     en: 'Request another language',
