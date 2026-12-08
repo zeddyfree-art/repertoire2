@@ -18,6 +18,8 @@ import { formatDate } from '../lib/games';
 import { ChoiceDialog, type Choice } from './Dialog';
 import { Icon } from './Icon';
 import { LegacyImportSettings } from './LegacyImport';
+import { feedbackHref } from '../lib/changelog';
+import { lang, LANGS, setLang, t, useLang, withSubjectAndBody, type Lang } from '../lib/i18n';
 
 export function timeAgo(t: number | null): string {
   if (!t) return 'never';
@@ -25,13 +27,14 @@ export function timeAgo(t: number | null): string {
   if (s < 60) return 'just now';
   if (s < 3600) return `${Math.round(s / 60)} min ago`;
   if (s < 86400) return `${Math.round(s / 3600)} h ago`;
-  return new Date(t).toLocaleDateString('en-GB');
+  return new Date(t).toLocaleDateString(lang());
 }
 
 type DialogState = { title: string; body: React.ReactNode; choices: Choice[] } | null;
 
 export function SettingsView() {
   const appearance = useAppearance();
+  const language = useLang();
   const data = useApp((s) => s.data);
   const { addProfile, updateProfile, deleteProfile, replaceData, markBackup, showToast } =
     useApp.getState();
@@ -81,14 +84,14 @@ export function SettingsView() {
 
   return (
     <div className="stack studio-settings-layout" style={{ gap: 18 }}>
-      <nav className="studio-settings-jumps" aria-label="Settings sections">
-        {([['players', 'Players'], ['appearance', 'Appearance'], ['sync', 'Cloud sync'], ['lichess', 'Lichess'], ['backup', 'Backups'], ['import', 'Old app import']] as const).map(([id, name]) => (
-          <button type="button" key={id} onClick={() => document.getElementById(`studio-settings-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{name}</button>
+      <nav className="studio-settings-jumps" aria-label={t('set.sections')}>
+        {([['players', 'set.players'], ['appearance', 'set.appearance'], ['language', 'set.language'], ['sync', 'set.sync'], ['lichess', 'set.lichess'], ['backup', 'set.backups'], ['import', 'set.import']] as const).map(([id, name]) => (
+          <button type="button" key={id} onClick={() => document.getElementById(`studio-settings-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{t(name)}</button>
         ))}
       </nav>
       <div className="card" id="studio-settings-players">
         <div className="section row">
-          <h2>Players</h2>
+          <h2>{t('set.players')}</h2>
           <span className="spacer" />
           <button
             className="btn"
@@ -123,7 +126,31 @@ export function SettingsView() {
         ))}
       </div>
 
-      <div className="card" id="studio-settings-appearance"><div className="section"><h2>Appearance</h2></div><div className="section stack"><label className="field"><span>Colour mode</span><select className="input" value={appearance} onChange={(e) => setAppearance(e.target.value as "auto" | "light" | "dark")}><option value="auto">Automatic — follow device</option><option value="light">Light — warm ivory</option><option value="dark">Dark — charcoal and sage</option></select></label><p className="help">This preference applies only to Repertoire 2. Your board colours remain independently configurable.</p></div></div>
+      <div className="card" id="studio-settings-appearance"><div className="section"><h2>{t('set.appearance')}</h2></div><div className="section stack"><label className="field"><span>{t('set.colourMode')}</span><select className="input" value={appearance} onChange={(e) => setAppearance(e.target.value as "auto" | "light" | "dark")}><option value="auto">{t('set.modeAuto')}</option><option value="light">{t('set.modeLight')}</option><option value="dark">{t('set.modeDark')}</option></select></label><p className="help">{t('set.appearanceHelp')}</p></div></div>
+      <div className="card" id="studio-settings-language">
+        <div className="section">
+          <h2>{t('set.language')}</h2>
+        </div>
+        <div className="section stack" style={{ gap: 10 }}>
+          <label className="field">
+            <span>{t('set.languageLabel')}</span>
+            <select className="input" value={language} onChange={(e) => setLang(e.target.value as Lang)}>
+              {LANGS.map((l) => (
+                <option key={l.id} value={l.id} lang={l.id}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="help">{t('set.languageHelp')}</p>
+          <div className="row wrap" style={{ gap: 10, alignItems: 'center' }}>
+            <a className="btn" href={withSubjectAndBody(feedbackHref(), t('set.requestSubject'), t('set.requestBody'))}>
+              <Icon name="plus" size={14} /> {t('set.requestLanguage')}
+            </a>
+            <span className="help">{t('set.requestHelp')}</span>
+          </div>
+        </div>
+      </div>
       <div id="studio-settings-sync"><SyncCard onRestore={confirmRestore} /></div>
 
       <div className="card" id="studio-settings-lichess">

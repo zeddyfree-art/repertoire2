@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.8.0',
+    date: '2026-12-08',
+    items: [
+      'Language: Español, Nederlands, English (US) or English (UK), in Settings → Language. The app starts in your browser’s language when it is one of these. Menus, page headings and the settings are translated first; the rest of the app follows step by step.',
+      'Want another language? Settings → Language → Request another language opens an e-mail to ask for it.',
+    ],
+  },
+  {
     version: '1.7.0',
     date: '2026-12-02',
     items: [
