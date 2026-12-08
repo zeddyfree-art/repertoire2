@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Board, moveArrow, type Shape } from './Board';
 import { Icon } from './Icon';
+import { t } from '../lib/i18n';
 import { fenKey, moveFromBoard, playUci, posFromFen, uciToArrow, type Side } from '../lib/chess';
 import { useKey } from '../lib/hooks';
 import { useApp } from '../lib/store';
@@ -21,7 +22,7 @@ interface Result {
 }
 
 const RANK: Record<Outcome, number> = { loss: 0, draw: 1, win: 2 };
-const sideName = (s: Side) => (s === 'white' ? 'White' : 'Black');
+const sideName = (s: Side) => t(s === 'white' ? 'hv.white' : 'hv.black');
 const turnOf = (fen: string): Side => (fen.split(' ')[1] === 'w' ? 'white' : 'black');
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -46,15 +47,15 @@ export function DrillSession({ drills, title, onExit }: { drills: Drill[]; title
     const clean = results.filter((r) => r.stars >= PASS_STARS).length;
     return (
       <div style={{ maxWidth: 620, margin: '24px auto' }} className="card card-pad stack">
-        <h2>{title}: done</h2>
+        <h2>{t('egr.done', { title })}</h2>
         <div className="stat-row">
           <div className="stat">
             <b style={{ color: 'var(--mine)' }}>{clean}</b>
-            <span>passed</span>
+            <span>{t('egr.passed')}</span>
           </div>
           <div className="stat">
             <b style={{ color: results.length - clean ? 'var(--gap)' : undefined }}>{results.length - clean}</b>
-            <span>missed</span>
+            <span>{t('egr.missed')}</span>
           </div>
         </div>
         <div className="eg-result-list">
@@ -69,7 +70,7 @@ export function DrillSession({ drills, title, onExit }: { drills: Drill[]; title
         </div>
         <div className="row">
           <button className="btn primary" onClick={onExit}>
-            Back to endgames
+            {t('egr.back')}
           </button>
         </div>
       </div>
@@ -116,7 +117,7 @@ function CourseGate({ drill, children }: { drill: Drill; children: (d: Drill) =>
   if (!ready)
     return (
       <div style={{ maxWidth: 620, margin: '24px auto' }} className="card card-pad">
-        <span className="muted">Asking the tablebase who wins…</span>
+        <span className="muted">{t('egr.asking')}</span>
       </div>
     );
   return <>{children(ready)}</>;
@@ -124,7 +125,7 @@ function CourseGate({ drill, children }: { drill: Drill; children: (d: Drill) =>
 
 export function Stars({ n, of = 3 }: { n: number; of?: number }) {
   return (
-    <span className="eg-stars" aria-label={`${n} of ${of} stars`} title={`${n} of ${of} stars`}>
+    <span className="eg-stars" aria-label={t('egr.stars', { n, of })} title={t('egr.stars', { n, of })}>
       {Array.from({ length: of }, (_, i) => (
         <span key={i} className={i < n ? 'on' : ''}>
           ★
@@ -224,20 +225,20 @@ function DrillPlayer({ drill, position, retry, onFinished, onNext, onExit }: Pla
     const key = fenKey(f);
     s.seen.set(key, (s.seen.get(key) ?? 0) + 1);
     if (pos.isCheckmate()) {
-      if (byUser) end(true, 'Checkmate!');
-      else end(false, 'You were mated.');
+      if (byUser) end(true, t('egr.checkmate'));
+      else end(false, t('egr.mated'));
       return true;
     }
     const repeated = (s.seen.get(key) ?? 0) >= 3;
     if (pos.isStalemate() || pos.isInsufficientMaterial() || repeated || pos.halfmoves >= 100) {
-      const why = pos.isStalemate() ? 'Stalemate' : pos.isInsufficientMaterial() ? 'Not enough material to mate' : repeated ? 'Threefold repetition' : 'Fifty-move rule';
-      if (drill.goal === 'draw') end(true, `${why}: draw held.`);
-      else end(false, `${why}: the win is gone.`);
+      const why = t(pos.isStalemate() ? 'egr.stalemate' : pos.isInsufficientMaterial() ? 'egr.insufficient' : repeated ? 'egr.threefold' : 'egr.fifty');
+      if (drill.goal === 'draw') end(true, t('egr.drawHeld', { why }));
+      else end(false, t('egr.winGone', { why }));
       return true;
     }
     if (!byUser) return false;
     if ((drill.goal === 'promote' || drill.goal === 'win') && san?.includes('=')) {
-      end(true, 'Promoted, and the position is still won.');
+      end(true, t('egr.promoted'));
       return true;
     }
     if (drill.goal === 'win') {
@@ -245,18 +246,18 @@ function DrillPlayer({ drill, position, retry, onFinished, onNext, onExit }: Pla
       const mine = drill.side === 'white' ? pos.board.white : pos.board.black;
       const mating = mine.intersect(pos.board.queen.union(pos.board.rook)).nonEmpty();
       if (their.size() === 1 && mating) {
-        end(true, 'Only their king is left: the rest is a basic mate.');
+        end(true, t('egr.onlyKing'));
         return true;
       }
     }
     if (drill.goal === 'draw' && s.userMoves >= (drill.hold ?? 12)) {
-      end(true, `Held for ${s.userMoves} moves: draw.`);
+      end(true, t('egr.held', { n: s.userMoves }));
       return true;
     }
     if (drill.goal === 'mate') {
       const limit = s.optimal ? s.optimal * 2 + 10 : 70;
       if (s.userMoves >= limit) {
-        end(false, `No mate after ${s.userMoves} moves — the shortest was ${s.optimal ?? '?'}.`);
+        end(false, t('egr.noMate', { n: s.userMoves, best: s.optimal ?? '?' }));
         return true;
       }
     }
@@ -280,7 +281,7 @@ function DrillPlayer({ drill, position, retry, onFinished, onNext, onExit }: Pla
     const uci = await computerMove(f, a);
     if (!st.current.alive || run !== st.current.run) return;
     if (!uci) {
-      setMessage({ tone: 'bad', text: 'Neither the tablebase nor the engine answered. Check the connection and restart.' });
+      setMessage({ tone: 'bad', text: t('egr.noAnswer') });
       setPhase('play');
       return;
     }
@@ -378,10 +379,10 @@ function DrillPlayer({ drill, position, retry, onFinished, onNext, onExit }: Pla
       s.mistakes++;
       const best = s.here?.best;
       const bestSan = best ? s.here?.moves?.find((x) => x.uci === best)?.san : undefined;
-      const lost = target === 'win' ? (mine === 'draw' ? 'throws away the win: it is a draw now' : 'loses') : 'loses';
+      const lost = target === 'win' && mine === 'draw' ? 'egr.throwsWin' : 'egr.loses';
       setMessage({
         tone: 'bad',
-        text: `${m.san}? ${lost}.${bestSan ? ` ${bestSan} was the move.` : ''} Try again.`,
+        text: t(lost, { move: m.san }) + (bestSan ? t('egr.wasMove', { move: bestSan }) : '') + t('egr.tryAgain'),
       });
       setPhase('mistake');
       playSound('Defeat');
@@ -409,7 +410,7 @@ function DrillPlayer({ drill, position, retry, onFinished, onNext, onExit }: Pla
   const giveUp = () => {
     const best = st.current.here?.best;
     if (best) setShapes([moveArrow(best, drill.side, { onTop: true })]);
-    end(false, best ? 'The arrow shows the best move from here.' : 'Given up.', true);
+    end(false, best ? t('egr.arrowBest') : t('egr.gaveUp'), true);
   };
 
   /** Starting over or stopping after a mistake or a hint is a missed attempt: that keeps "three in a row" honest. */
@@ -442,13 +443,13 @@ function DrillPlayer({ drill, position, retry, onFinished, onNext, onExit }: Pla
   const movable = phase === 'play' ? drill.side : null;
   const status =
     phase === 'loading'
-      ? 'Setting up…'
+      ? t('egr.settingUp')
       : phase === 'thinking'
-        ? `${sideName(drill.side === 'white' ? 'black' : 'white')} is thinking…`
+        ? t('egr.thinking', { side: sideName(drill.side === 'white' ? 'black' : 'white') })
         : phase === 'checking'
-          ? 'Checking…'
+          ? t('egr.checking')
           : phase === 'play'
-            ? `Your move (${sideName(drill.side)})`
+            ? t('egr.yourMove', { side: sideName(drill.side) })
             : null;
 
   return (
@@ -464,12 +465,12 @@ function DrillPlayer({ drill, position, retry, onFinished, onNext, onExit }: Pla
           {message && phase !== 'done' && <div className={`eg-strip-prompt ${message.tone === 'bad' ? 'bad' : ''}`}>{message.text}</div>}
           <div className="eg-strip-prompt">
             {phase === 'verdict'
-              ? 'Win or draw? Answer below the board.'
+              ? t('egr.answerBelow')
               : phase === 'done'
                 ? result && result.stars >= PASS_STARS
-                  ? 'Solved ✓'
-                  : 'Not solved'
-                : (status ?? '') + (drill.goal === 'draw' ? ` · ${st.current.userMoves} of ${drill.hold ?? 12} moves` : '')}
+                  ? t('egr.solved')
+                  : t('egr.notSolved')
+                : (status ?? '') + (drill.goal === 'draw' ? t('egr.ofMoves', { n: st.current.userMoves, hold: drill.hold ?? 12 }) : '')}
           </div>
         </div>
         <Board position={fenKey(fen)} orientation={phase === 'verdict' ? stronger(fen) : drill.side} movable={movable} lastMove={lastMove} shapes={shapes} onMove={onMove} />
@@ -478,7 +479,7 @@ function DrillPlayer({ drill, position, retry, onFinished, onNext, onExit }: Pla
         <div className="card card-pad stack">
           <div className="row wrap" style={{ gap: 8 }}>
             <span className="small muted">{position}</span>
-            {retry && <span className="badge due">again</span>}
+            {retry && <span className="badge due">{t('egr.again')}</span>}
             <span className="spacer" />
             {section && <span className={`badge eg-level-${section.level}`}>{LEVEL_LABEL[section.level]}</span>}
           </div>
@@ -495,25 +496,25 @@ function DrillPlayer({ drill, position, retry, onFinished, onNext, onExit }: Pla
 
           {phase === 'verdict' && (
             <div className="stack eg-verdict" style={{ gap: 10 }}>
-              <b>With best play from both sides: win or draw?</b>
+              <b>{t('egr.bestPlay')}</b>
               {!verdictAnswer ? (
                 <div className="row">
                   <button className="btn" onClick={() => answerVerdict('win')}>
-                    {sideName(stronger(fen))} wins
+                    {t('egr.wins', { side: sideName(stronger(fen)) })}
                   </button>
                   <button className="btn" onClick={() => answerVerdict('draw')}>
-                    Draw
+                    {t('egr.draw')}
                   </button>
                 </div>
               ) : (
                 <>
                   <div className={`feedback ${verdictAnswer === drill.verdict ? 'good' : 'bad'}`}>
-                    {verdictAnswer === drill.verdict ? 'Right. ' : 'Not quite. '}
-                    {drill.verdict === 'win' ? 'It is a win.' : 'It is a draw.'} {section?.rule.split('. ')[0]}.
+                    {verdictAnswer === drill.verdict ? t('egr.right') : t('egr.notQuite')}
+                    {drill.verdict === 'win' ? t('egr.isWin') : t('egr.isDraw')} {section?.rule.split('. ')[0]}.
                   </div>
                   <div>
                     <button className="btn primary" onClick={() => begin(st.current.fen)}>
-                      Now play it <Icon name="next" size={14} />
+                      {t('egr.playIt')} <Icon name="next" size={14} />
                     </button>
                   </div>
                 </>
@@ -523,13 +524,13 @@ function DrillPlayer({ drill, position, retry, onFinished, onNext, onExit }: Pla
 
           {phase !== 'verdict' && phase !== 'done' && (
             <div className="eg-meters eg-wide-only">
-              <span title="Time">⏱ {formatMs(elapsed)}{drill.targetSec ? ` / ${formatMs(drill.targetSec * 1000)}` : ''}</span>
-              <span title="Your moves">
-                {st.current.userMoves} {st.current.userMoves === 1 ? 'move' : 'moves'}
-                {drill.goal === 'mate' && st.current.optimal ? ` · mate in ${st.current.optimal} possible` : ''}
-                {drill.goal === 'draw' ? ` of ${drill.hold ?? 12}` : ''}
+              <span title={t('egr.time')}>⏱ {formatMs(elapsed)}{drill.targetSec ? ` / ${formatMs(drill.targetSec * 1000)}` : ''}</span>
+              <span title={t('egr.yourMoves')}>
+                {t('egr.moves', { n: st.current.userMoves })}
+                {drill.goal === 'mate' && st.current.optimal ? t('egr.mateIn', { n: st.current.optimal }) : ''}
+                {drill.goal === 'draw' ? t('egr.of', { n: drill.hold ?? 12 }) : ''}
               </span>
-              {st.current.mistakes > 0 && <span className="badge gap">{st.current.mistakes} mistake{st.current.mistakes > 1 ? 's' : ''}</span>}
+              {st.current.mistakes > 0 && <span className="badge gap">{t('egr.mistakes', { n: st.current.mistakes })}</span>}
             </div>
           )}
 
@@ -546,11 +547,12 @@ function DrillPlayer({ drill, position, retry, onFinished, onNext, onExit }: Pla
               </div>
               <div className="small muted">
                 {formatMs(result.attempt.ms)}
-                {drill.targetSec ? ` (target ${formatMs(drill.targetSec * 1000)})` : ''} · {result.attempt.moves} moves
-                {result.attempt.optimal && drill.goal === 'mate' ? ` (shortest ${result.attempt.optimal})` : ''}
-                {result.attempt.mistakes ? ` · ${result.attempt.mistakes} taken back` : ''}
-                {result.attempt.hints ? ` · ${result.attempt.hints} hint${result.attempt.hints > 1 ? 's' : ''}` : ''}
-                {result.attempt.wrongVerdict ? ' · wrong call' : ''}
+                {drill.targetSec ? t('egr.target', { time: formatMs(drill.targetSec * 1000) }) : ''}
+                {t('egr.nMoves', { n: result.attempt.moves })}
+                {result.attempt.optimal && drill.goal === 'mate' ? t('egr.shortest', { n: result.attempt.optimal }) : ''}
+                {result.attempt.mistakes ? t('egr.takenBack', { n: result.attempt.mistakes }) : ''}
+                {result.attempt.hints ? t('egr.hints', { n: result.attempt.hints }) : ''}
+                {result.attempt.wrongVerdict ? t('egr.wrongCall') : ''}
               </div>
               <div className="small">{starExplanation(result.stars)}</div>
               {drill.course && <CourseNotes title={drill.title} source={drill.course.source} fen={drill.course.bookFen ?? drill.fen!} sans={drill.course.sans} notes={drill.course.notes} />}
@@ -561,45 +563,45 @@ function DrillPlayer({ drill, position, retry, onFinished, onNext, onExit }: Pla
             {phase === 'done' ? (
               <>
                 <button className="btn primary" onClick={onNext} autoFocus>
-                  Next <Icon name="next" size={14} />
+                  {t('egr.next')} <Icon name="next" size={14} />
                 </button>
                 <button className="btn" onClick={restart}>
-                  <Icon name="refresh" size={14} /> Try again
+                  <Icon name="refresh" size={14} /> {t('egr.retry')}
                 </button>
               </>
             ) : (
               <>
-                <button className="btn" disabled={phase !== 'play'} onClick={hint} title="Hint (H): the idea and an arrow — at most two stars">
-                  <Icon name="hint" size={14} /> Hint
+                <button className="btn" disabled={phase !== 'play'} onClick={hint} title={t('egr.hintTitle')}>
+                  <Icon name="hint" size={14} /> {t('egr.hint')}
                 </button>
-                <button className="btn" disabled={phase === 'loading'} onClick={restart} title="Start this drill again">
-                  <Icon name="refresh" size={14} /> Restart
+                <button className="btn" disabled={phase === 'loading'} onClick={restart} title={t('egr.restartTitle')}>
+                  <Icon name="refresh" size={14} /> {t('egr.restart')}
                 </button>
                 <button className="btn ghost" disabled={phase === 'loading' || phase === 'verdict'} onClick={giveUp}>
-                  Give up
+                  {t('egr.giveUp')}
                 </button>
               </>
             )}
             <span className="spacer" />
             <button className="btn ghost" onClick={stop}>
-              Stop
+              {t('egr.stop')}
             </button>
           </div>
 
           <div className="row wrap small" style={{ gap: 12 }}>
             {startFen && (
               <a href={`https://lichess.org/analysis/standard/${startFen.replace(/ /g, '_')}?color=${drill.side}`} target="_blank" rel="noopener noreferrer">
-                <Icon name="external" size={12} /> Analyse on Lichess
+                <Icon name="external" size={12} /> {t('tr.lichess')}
               </a>
             )}
             {startFen && (
-              <a href={`https://lichess.org/editor/${startFen.replace(/ /g, '_')}?color=${drill.side}`} target="_blank" rel="noopener noreferrer" title="Lichess board editor: Continue from here → Play with the machine">
-                <Icon name="external" size={12} /> Play it on Lichess
+              <a href={`https://lichess.org/editor/${startFen.replace(/ /g, '_')}?color=${drill.side}`} target="_blank" rel="noopener noreferrer" title={t('egr.editorTitle')}>
+                <Icon name="external" size={12} /> {t('egr.playLichess')}
               </a>
             )}
             {source && (
-              <span className="faint" title={source === 'tablebase' ? 'Perfect play from the Lichess tablebase (up to 7 pieces)' : 'Stockfish in your browser: more than 7 pieces, or the tablebase could not be reached'}>
-                {source === 'tablebase' ? 'Judged by the tablebase' : 'Judged by Stockfish'}
+              <span className="faint" title={source === 'tablebase' ? t('egr.tbTitle') : t('egr.sfTitle')}>
+                {source === 'tablebase' ? t('egr.byTb') : t('egr.bySf')}
               </span>
             )}
           </div>
@@ -626,12 +628,12 @@ function stronger(fen: string): Side {
 function starExplanation(stars: number): string {
   switch (stars) {
     case 3:
-      return 'Clean: no mistake, no hint, quick enough. It moves up a box.';
+      return t('egr.star3');
     case 2:
-      return 'Solved without a mistake (a hint, or slower than the target). It moves up a box.';
+      return t('egr.star2');
     case 1:
-      return 'Solved, but after a mistake or a wrong call. It goes back to the start and comes again.';
+      return t('egr.star1');
     default:
-      return 'Not solved. It goes back to the start and comes again.';
+      return t('egr.star0');
   }
 }

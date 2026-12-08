@@ -6,6 +6,7 @@
 // 1500–1800.
 
 import type { Side } from '../chess';
+import { t, type MessageKey } from '../i18n';
 
 export type Level = 1 | 2 | 3;
 
@@ -89,8 +90,18 @@ export interface PuzzleGroup {
   tests: PuzzleTest[];
 }
 
-const yt = (q: string): LearnLink => ({ label: `Video: ${q}`, url: `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}` });
-const practice = (label: string): LearnLink => ({ label: `Lichess Practice: ${label}`, url: 'https://lichess.org/practice' });
+const yt = (q: string): LearnLink => ({
+  get label() {
+    return t('egl.video', { q });
+  },
+  url: `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`,
+});
+const practice = (label: string): LearnLink => ({
+  get label() {
+    return t('egl.practice', { label });
+  },
+  url: 'https://lichess.org/practice',
+});
 
 export const STAGES: Stage[] = [
   {
@@ -954,6 +965,24 @@ export const PUZZLE_GROUPS: PuzzleGroup[] = [
 /** Share of first-try solves a puzzle test asks for. */
 export const PUZZLE_PASS = 0.8;
 
+// The texts above are the English originals; in another language each one is read from the messages (egs.*, egsec.*,
+// egd.*, egg.*, egt.*). Getters on the objects themselves, so a language switch shows at once.
+function translate<T extends object>(obj: T, prefix: string, fields: (keyof T & string)[]) {
+  for (const f of fields)
+    Object.defineProperty(obj, f, { get: () => t((f === 'title' ? prefix : `${prefix}.${f}`) as MessageKey), enumerable: true, configurable: true });
+}
+for (const st of STAGES) {
+  translate(st, `egs.${st.id}`, ['title', 'lead']);
+  for (const sec of st.sections) {
+    translate(sec, `egsec.${sec.id}`, ['title', 'rule']);
+    for (const d of sec.drills) translate(d, `egd.${d.id}`, ['title', 'task', 'hint']);
+  }
+}
+for (const g of PUZZLE_GROUPS) {
+  translate(g, `egg.${g.id}`, ['title', 'lead']);
+  for (const ts of g.tests) translate(ts, `egt.${ts.theme}`, ['title', 'about']);
+}
+
 export const ALL_SECTIONS: Section[] = STAGES.flatMap((s) => s.sections);
 export const ALL_DRILLS: Drill[] = ALL_SECTIONS.flatMap((s) => s.drills);
 export const ALL_TESTS: PuzzleTest[] = PUZZLE_GROUPS.flatMap((g) => g.tests);
@@ -982,10 +1011,14 @@ let merged = build({ drills: {}, lessons: {}, stages: [], groups: [] });
 
 function build(extra: CurriculumExtra) {
   const stages: Stage[] = [
-    ...STAGES.map((st) => ({
-      ...st,
-      sections: st.sections.map((sec) => (extra.drills[sec.id]?.length ? { ...sec, drills: [...sec.drills, ...extra.drills[sec.id]] } : sec)),
-    })),
+    // Object.create keeps the translated getters of the originals (a spread would copy today's text).
+    ...STAGES.map((st) =>
+      Object.assign(Object.create(st) as Stage, {
+        sections: st.sections.map((sec) =>
+          extra.drills[sec.id]?.length ? Object.assign(Object.create(sec) as Section, { drills: [...sec.drills, ...extra.drills[sec.id]] }) : sec,
+        ),
+      }),
+    ),
     ...extra.stages,
   ];
   const sections = stages.flatMap((s) => s.sections);
@@ -1028,18 +1061,28 @@ export function testByTheme(theme: string): PuzzleTest | undefined {
   return merged.tests.find((t) => t.theme === theme);
 }
 
-export const LEVEL_LABEL: Record<Level, string> = { 1: 'L1 · automatic', 2: 'L2 · required', 3: 'L3 · 1500–1800' };
+export const LEVEL_LABEL: Readonly<Record<Level, string>> = {
+  get 1() {
+    return t('egl.l1');
+  },
+  get 2() {
+    return t('egl.l2');
+  },
+  get 3() {
+    return t('egl.l3');
+  },
+};
 
 export function goalText(goal: Goal, side: Side, hold?: number): string {
-  const who = side === 'white' ? 'White' : 'Black';
+  const who = t(side === 'white' ? 'hv.white' : 'hv.black');
   switch (goal) {
     case 'mate':
-      return `${who}: give mate`;
+      return t('egl.mate', { who });
     case 'promote':
-      return `${who}: queen a pawn and keep the win`;
+      return t('egl.promote', { who });
     case 'win':
-      return `${who}: win (mate, a safe queen, or only their king left)`;
+      return t('egl.win', { who });
     case 'draw':
-      return `${who}: hold the draw${hold ? ` for ${hold} moves` : ''}`;
+      return hold ? t('egl.drawFor', { who, n: hold }) : t('egl.draw', { who });
   }
 }

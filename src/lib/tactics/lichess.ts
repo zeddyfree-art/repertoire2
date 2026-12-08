@@ -3,6 +3,7 @@
 // device fetches the puzzles again by id.
 
 import { createStore, getMany, setMany } from 'idb-keyval';
+import { t } from '../i18n';
 import { lineFromSans, START_KEY, type PlayedMove } from '../chess';
 
 export interface TPuzzle {
@@ -58,16 +59,16 @@ async function getJson(url: string, attempt = 0): Promise<unknown> {
   try {
     res = await fetch(url, { headers: { Accept: 'application/json' } });
   } catch {
-    throw new LichessError('Lichess could not be reached. New puzzles need a connection.');
+    throw new LichessError(t('egp.offlineNew'));
   }
   if (res.status === 429) {
     if (attempt < 1) {
       await new Promise((r) => setTimeout(r, 60_000));
       return getJson(url, attempt + 1);
     }
-    throw new LichessError('Lichess asks to slow down. Try again in a minute.');
+    throw new LichessError(t('egp.slowDown2'));
   }
-  if (!res.ok) throw new LichessError(`Lichess answered ${res.status}.`);
+  if (!res.ok) throw new LichessError(t('egp.answered', { status: res.status }));
   return res.json();
 }
 

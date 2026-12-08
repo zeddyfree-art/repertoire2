@@ -10,6 +10,7 @@
 // but only a due review moves it further.
 
 import { allDrills, allSections, allTests, PUZZLE_PASS, stages, type Drill, type PuzzleTest, type Section } from './curriculum';
+import { t } from '../i18n';
 
 export interface DrillRecord {
   box: number;
@@ -235,10 +236,10 @@ export function weakTests(p: EndgameProgress): { test: PuzzleTest; score: TestSc
 
 export function formatDue(due: number, now = Date.now()): string {
   const d = Math.round((due - now) / DAY);
-  if (due <= now) return 'due now';
-  if (d <= 0) return 'later today';
-  if (d === 1) return 'tomorrow';
-  return `in ${d} days`;
+  if (due <= now) return t('egp.dueNow');
+  if (d <= 0) return t('egp.laterToday');
+  if (d === 1) return t('egp.tomorrow');
+  return t('egp.inDays', { n: d });
 }
 
 export function formatMs(ms: number): string {
