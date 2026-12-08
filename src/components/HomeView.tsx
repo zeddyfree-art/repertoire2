@@ -12,28 +12,30 @@ import { ImportPgnDialog } from './ImportPgnDialog';
 import { useTodayPlan } from '../lib/today';
 import { StudioDashboard } from './StudioDashboard';
 import { Menu } from './Menu';
+import { rich, t, useLang } from '../lib/i18n';
 
 /** What a repertoire is used for (game checks), and whether SRS is running, are separate decisions. */
 function RepUseControls({ rep }: { rep: Repertoire }) {
+  useLang();
   const updateRep = useApp((state) => state.updateRep);
   const changePurpose = (study: boolean) => {
     if (!!rep.study === study) return;
-    updateRep(rep.id, (r) => setStudy(r, study), study ? 'Marked as Study' : 'Marked as In play');
+    updateRep(rep.id, (r) => setStudy(r, study), t(study ? 'hv.markedStudy' : 'hv.markedPlay'));
   };
   return (
     <div className="studio-rep-use" onClick={(event) => event.stopPropagation()}>
-      <div className="studio-purpose-group" role="group" aria-label={`Purpose of ${rep.name}`}>
+      <div className="studio-purpose-group" role="group" aria-label={t('hv.purposeOf', { name: rep.name })}>
         <button type="button" className={!rep.study ? 'on' : ''} aria-pressed={!rep.study}
-          title="In play: compare your actual games to this repertoire. SRS is separate."
-          onClick={() => changePurpose(false)}>● In play</button>
+          title={t('hv.inPlayTitle')}
+          onClick={() => changePurpose(false)}>{t('hv.inPlay')}</button>
         <button type="button" className={rep.study ? 'on' : ''} aria-pressed={!!rep.study}
-          title="Study: practice with SRS without checking your played games against it."
-          onClick={() => changePurpose(true)}>Study</button>
+          title={t('hv.studyTitle')}
+          onClick={() => changePurpose(true)}>{t('hv.study')}</button>
       </div>
-      <label className="studio-srs-switch" title="SRS training on/off. Keeps all existing review history and due dates.">
+      <label className="studio-srs-switch" title={t('hv.srsTitle')}>
         <input type="checkbox" checked={!rep.paused} onChange={() => togglePause(rep)}
-          aria-label={`SRS training for ${rep.name}`} />
-        <span>SRS {rep.paused ? 'paused' : 'on'}</span>
+          aria-label={t('hv.srsFor', { name: rep.name })} />
+        <span>{t(rep.paused ? 'hv.srsPaused' : 'hv.srsOn')}</span>
       </label>
     </div>
   );
@@ -116,6 +118,7 @@ function useReorder(ids: string[], save: (ids: string[]) => void) {
 }
 
 export function HomeView() {
+  useLang();
   const data = useApp((s) => s.data);
   const profile = useApp(activeProfile);
   const { setActiveRep, setView } = useApp.getState();
@@ -161,11 +164,11 @@ export function HomeView() {
       />
       <div className="studio-section-heading" id="repertoire-library">
         <div>
-          <h2>Your repertoires</h2>
-          <span>Organize, study and train your opening lines.</span>
+          <h2>{t('hv.yourReps')}</h2>
+          <span>{t('hv.yourRepsLead')}</span>
         </div>
         <button className="btn" onClick={() => setCreating(true)}>
-          <Icon name="plus" size={16}/> New repertoire
+          <Icon name="plus" size={16}/> {t('hv.newRep')}
         </button>
       </div>
       <div className="home-grid studio-repertoire-grid">
@@ -179,8 +182,8 @@ export function HomeView() {
             {reps.length > 1 && (
               <button
                 className="drag-handle"
-                title="Drag to change the order (or focus it and use the arrow keys)"
-                aria-label={`Move ${rep.name}`}
+                title={t('hv.dragTitle')}
+                aria-label={t('hv.move', { name: rep.name })}
                 {...reorder.handle(rep.id)}
               >
                 <Icon name="grip" size={18} />
@@ -192,75 +195,71 @@ export function HomeView() {
                 <div style={{ fontWeight: 650, fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={rep.name}>
                   {rep.name}
                 </div>
-                <div className="small muted">{rep.side === 'white' ? 'Playing White' : 'Playing Black'}</div>
+                <div className="small muted">{t(rep.side === 'white' ? 'hv.playingWhite' : 'hv.playingBlack')}</div>
               </div>
               <Menu
-                label={`More for ${rep.name}`}
+                label={t('tv.more', { name: rep.name })}
                 items={[
-                  { label: 'Rename repertoire…', icon: 'comment', onClick: () => setRenaming(rep) },
+                  { label: t('hv.rename'), icon: 'comment', onClick: () => setRenaming(rep) },
                   rep.paused
-                    ? { label: 'Resume training', icon: 'train', onClick: () => togglePause(rep) }
-                    : { label: 'Pause training', icon: 'pause', onClick: () => togglePause(rep) },
-                  { label: 'Download as PGN', icon: 'download', onClick: () => downloadRepertoire(rep) },
-                  { label: 'Import a PGN (add or replace)…', icon: 'upload', onClick: () => setImportingId(rep.id) },
-                  { label: 'Delete…', icon: 'trash', danger: true, onClick: () => setDeleting(rep) },
+                    ? { label: t('tv.resume'), icon: 'train', onClick: () => togglePause(rep) }
+                    : { label: t('tv.pause'), icon: 'pause', onClick: () => togglePause(rep) },
+                  { label: t('hv.download'), icon: 'download', onClick: () => downloadRepertoire(rep) },
+                  { label: t('hv.import'), icon: 'upload', onClick: () => setImportingId(rep.id) },
+                  { label: t('hv.delete'), icon: 'trash', danger: true, onClick: () => setDeleting(rep) },
                 ]}
               />
             </div>
             <RepUseControls rep={rep} />
-            <div className="studio-repertoire-label">OPENING REPERTOIRE</div>
+            <div className="studio-repertoire-label">{t('hv.kicker')}</div>
             <div className="stat-row">
               <div
                 className="stat"
-                title={`${st.moves} moves = ${st.plies} half-moves (${st.myMoves} yours, ${st.oppMoves} from your opponents). One move is White's move plus Black's reply.`}
+                title={t('hv.movesTitle', { moves: st.moves, plies: st.plies, mine: st.myMoves, theirs: st.oppMoves })}
               >
                 <b>{st.moves}</b>
-                <span>{st.moves === 1 ? 'move' : 'moves'}</span>
+                <span>{t('hv.moves', { n: st.moves })}</span>
               </div>
-              <div className="stat" title="Distinct lines (variations): every route from the start to where your preparation ends">
+              <div className="stat" title={t('hv.linesTitle')}>
                 <b>{st.lineEnds}</b>
-                <span>{st.lineEnds === 1 ? 'line' : 'lines'}</span>
+                <span>{t('lr.lines', { n: st.lineEnds })}</span>
               </div>
-              <div className="stat" title={rep.trainDepth ? `Your moves up to move ${rep.trainDepth} that are due for review` : 'Your moves that are due for review'}>
+              <div className="stat" title={rep.trainDepth ? t('hv.dueTitleDepth', { n: rep.trainDepth }) : t('hv.dueTitle')}>
                 <b style={{ color: srs.due ? 'var(--due)' : undefined }}>{srs.due}</b>
-                <span>due</span>
+                <span>{t('tr.due')}</span>
               </div>
-              <div className="stat" title={rep.trainDepth ? `Your moves up to move ${rep.trainDepth} you have not learned yet` : 'Your moves you have not learned yet'}>
+              <div className="stat" title={rep.trainDepth ? t('hv.newTitleDepth', { n: rep.trainDepth }) : t('hv.newTitle')}>
                 <b style={{ color: srs.fresh ? 'var(--accent)' : undefined }}>{srs.fresh}</b>
-                <span>new</span>
+                <span>{t('tr.new')}</span>
               </div>
             </div>
             {st.lineEnds > 0 && (
               <div className="small muted">
-                {st.myMoves} of your moves to learn · lines average {st.avgLine} moves, longest {st.longest}
-                {rep.trainDepth ? ` · trained up to move ${rep.trainDepth}` : ''}
+                {t('hv.summary', { mine: st.myMoves, avg: st.avgLine, longest: st.longest })}
+                {rep.trainDepth ? t('hv.trainedUpTo', { n: rep.trainDepth }) : ''}
               </div>
             )}
-            <div className="progress" title={`${srs.learned} of ${srs.total} moves reviewed at least once${rep.trainDepth ? ` (up to move ${rep.trainDepth})` : ''}; not a mastery percentage`}>
+            <div className="progress" title={rep.trainDepth ? t('hv.progressTitleDepth', { learned: srs.learned, total: srs.total, n: rep.trainDepth }) : t('hv.progressTitle', { learned: srs.learned, total: srs.total })}>
               <div style={{ width: `${(srs.learned / Math.max(1, srs.total)) * 100}%` }} />
             </div>
             <div className="row studio-repertoire-actions" onClick={(e) => e.stopPropagation()}>
               <button className="btn sm" onClick={() => open(rep.id, 'build')}>
-                <Icon name="board" size={14} /> Build
+                <Icon name="board" size={14} /> {t('nav.build')}
               </button>
               <button className="btn sm" onClick={() => open(rep.id, 'tree')}>
-                <Icon name="tree" size={14} /> Tree
+                <Icon name="tree" size={14} /> {t('nav.tree')}
               </button>
               <span className="spacer" />
               <button className={`btn sm ${srs.due || srs.fresh ? 'primary' : ''}`} onClick={() => open(rep.id, 'train')}>
-                <Icon name="train" size={14} /> Train
+                <Icon name="train" size={14} /> {t('nav.train')}
               </button>
             </div>
           </div>
         ))}
         {reps.length === 0 && (
           <div className="card card-pad stack">
-            <b>Tip</b>
-            <div className="muted">
-              For example, make one repertoire with White and two with Black (against 1.e4 and against 1.d4). Already have a
-              repertoire in Chessbook or a Lichess study? Export it as PGN and import it here — there is no limit on the number
-              of moves.
-            </div>
+            <b>{t('hv.tip')}</b>
+            <div className="muted">{t('hv.tipText')}</div>
           </div>
         )}
       </div>
@@ -277,6 +276,7 @@ export function HomeView() {
 
 /** Per-repertoire naming belongs with the repertoire card, not global Settings. */
 function RenameRepertoireDialog({ rep, onClose }: { rep: Repertoire; onClose: () => void }) {
+  useLang();
   const [name, setName] = useState(rep.name);
   const rename = () => {
     const next = name.trim();
@@ -285,16 +285,16 @@ function RenameRepertoireDialog({ rep, onClose }: { rep: Repertoire; onClose: ()
     onClose();
   };
   return (
-    <Dialog title={`Rename ${rep.name}`} onClose={onClose}>
+    <Dialog title={t('hv.renameTitle', { name: rep.name })} onClose={onClose}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); rename(); }}>
         <label className="field">
-          <span>Name</span>
-          <input className="input" autoFocus aria-label="New repertoire name" value={name}
+          <span>{t('hv.name')}</span>
+          <input className="input" autoFocus aria-label={t('hv.newName')} value={name}
             maxLength={120} onChange={(e) => setName(e.target.value)}/>
         </label>
         <div className="row" style={{ justifyContent: 'flex-end', gap: 8 }}>
-          <button type="button" className="btn" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn primary" disabled={!name.trim()}>Save name</button>
+          <button type="button" className="btn" onClick={onClose}>{t('tr.cancel')}</button>
+          <button type="submit" className="btn primary" disabled={!name.trim()}>{t('hv.saveName')}</button>
         </div>
       </form>
     </Dialog>
@@ -305,16 +305,17 @@ function RenameRepertoireDialog({ rep, onClose }: { rep: Repertoire; onClose: ()
 function togglePause(rep: Repertoire) {
   const { updateRep, showToast } = useApp.getState();
   updateRep(rep.id, (r) => setPaused(r, !rep.paused), rep.paused ? 'resume training' : 'pause training', { undoable: false });
-  showToast(rep.paused ? `Training of “${rep.name}” resumed` : `Training of “${rep.name}” paused: no reviews until you resume`);
+  showToast(t(rep.paused ? 'tv.resumed' : 'hv.pausedToast', { name: rep.name }));
 }
 
 /** All lines as one PGN with variations: opens in Lichess studies, ChessBase, Chessbook and this app. */
 export function downloadRepertoire(rep: Repertoire) {
   downloadText(`${safeName(rep.name)}.pgn`, exportPgn(rep), 'application/x-chess-pgn');
-  useApp.getState().showToast(`Downloaded ${safeName(rep.name)}.pgn`);
+  useApp.getState().showToast(t('hv.downloaded', { file: `${safeName(rep.name)}.pgn` }));
 }
 
 function DeleteRepertoireDialog({ rep, onClose }: { rep: Repertoire; onClose: () => void }) {
+  useLang();
   const driveOn = useSync((s) => s.status !== 'off' && s.status !== 'unconfigured');
   const st = stats(rep);
   const cards = Object.values(rep.cards);
@@ -324,33 +325,27 @@ function DeleteRepertoireDialog({ rep, onClose }: { rep: Repertoire; onClose: ()
     const { deleteRepertoire, restoreRepertoire, showToast } = useApp.getState();
     deleteRepertoire(rep.id);
     onClose();
-    showToast(`Deleted “${rep.name}”`, { label: 'Undo', run: () => restoreRepertoire(rep) });
+    showToast(t('hv.deleted', { name: rep.name }), { label: t('tr.undo'), run: () => restoreRepertoire(rep) });
   };
 
   return (
-    <Dialog title={`Delete “${rep.name}”?`} onClose={onClose}>
+    <Dialog title={t('hv.deleteTitle', { name: rep.name })} onClose={onClose}>
       <div>
-        This deletes the whole repertoire: <b>{st.moves}</b> {st.moves === 1 ? 'move' : 'moves'} in <b>{st.lineEnds}</b>{' '}
-        {st.lineEnds === 1 ? 'line' : 'lines'}, with your notes and training progress
-        {cards.length > 0 && (
-          <>
-            {' '}
-            (<b>{learned}</b> of {cards.length} moves learned)
-          </>
-        )}
-        .{driveOn && ' It is removed from your other devices too, because Google Drive sync is on.'}
+        {rich('hv.deleteBody', { moves: st.moves, lines: st.lineEnds })}
+        {cards.length > 0 && rich('hv.deleteLearned', { learned, n: cards.length })}
+        .{driveOn && t('hv.deleteDrive')}
       </div>
-      <div className="help">You can undo it right after deleting, but not later. Download a copy first if you might want it back.</div>
+      <div className="help">{t('hv.deleteHelp')}</div>
       <div className="row wrap">
         <button className="btn" onClick={() => downloadRepertoire(rep)}>
-          <Icon name="download" size={16} /> Download PGN first
+          <Icon name="download" size={16} /> {t('hv.downloadFirst')}
         </button>
         <span className="spacer" />
         <button className="btn ghost" autoFocus onClick={onClose}>
-          Cancel
+          {t('tr.cancel')}
         </button>
         <button className="btn danger solid" onClick={confirm}>
-          Delete
+          {t('hv.deleteBtn')}
         </button>
       </div>
     </Dialog>
@@ -358,6 +353,7 @@ function DeleteRepertoireDialog({ rep, onClose }: { rep: Repertoire; onClose: ()
 }
 
 export function NewRepertoireDialog({ onClose }: { onClose: () => void }) {
+  useLang();
   const profileId = useApp((s) => s.data.activeProfileId)!;
   const { addRepertoire, setView, showToast } = useApp.getState();
   const [name, setName] = useState('');
@@ -366,15 +362,15 @@ export function NewRepertoireDialog({ onClose }: { onClose: () => void }) {
   const [errors, setErrors] = useState<string[]>([]);
 
   const create = () => {
-    let rep = newRepertoire(profileId, name.trim() || (side === 'white' ? 'White' : 'Black'), side);
+    let rep = newRepertoire(profileId, name.trim() || t(side === 'white' ? 'hv.white' : 'hv.black'), side);
     if (pgn.trim()) {
       const res = importPgn(rep, pgn);
       if (res.added === 0) {
-        setErrors(res.errors.length ? res.errors : ['No moves found in the PGN.']);
+        setErrors(res.errors.length ? res.errors : [t('hv.noMoves')]);
         return;
       }
       rep = res.rep;
-      showToast(`Imported ${toMoves(res.added)} ${toMoves(res.added) === 1 ? 'move' : 'moves'} from ${res.games} ${res.games === 1 ? 'game' : 'games'}`);
+      showToast(t('hv.imported', { moves: toMoves(res.added), games: res.games }));
     }
     addRepertoire(rep);
     setView('build');
@@ -388,49 +384,49 @@ export function NewRepertoireDialog({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Dialog title="New repertoire" onClose={onClose}>
+    <Dialog title={t('hv.newRep')} onClose={onClose}>
       <div className="field">
-        <label>Name</label>
+        <label>{t('hv.name')}</label>
         <input
           className="input"
           autoFocus
           value={name}
-          placeholder={side === 'white' ? 'e.g. White: 1.e4' : 'e.g. Black vs 1.d4'}
+          placeholder={t(side === 'white' ? 'hv.placeholderWhite' : 'hv.placeholderBlack')}
           onChange={(e) => setName(e.target.value)}
         />
       </div>
       <div className="field">
-        <label>You play</label>
+        <label>{t('hv.youPlay')}</label>
         <div className="row">
           <button className={`btn ${side === 'white' ? 'primary' : ''}`} onClick={() => setSide('white')}>
-            ♔ White
+            ♔ {t('hv.white')}
           </button>
           <button className={`btn ${side === 'black' ? 'primary' : ''}`} onClick={() => setSide('black')}>
-            ♚ Black
+            ♚ {t('hv.black')}
           </button>
         </div>
       </div>
       <div className="field">
-        <label>Import PGN (optional)</label>
+        <label>{t('hv.importOptional')}</label>
         <textarea
           className="input"
           rows={4}
           value={pgn}
-          placeholder="Paste a PGN with variations, e.g. an export from Chessbook or a Lichess study…"
+          placeholder={t('hv.pgnPlaceholder')}
           onChange={(e) => setPgn(e.target.value)}
         />
         <input type="file" accept=".pgn,text/plain" onChange={(e) => readFile(e.target.files?.[0])} />
         <div className="help">
-          Multiple games/chapters are merged; transpositions are detected automatically. Comments and arrows/circles are kept.
+          {t('hv.pgnHelp')}
         </div>
       </div>
       {errors.length > 0 && <div className="notice error small">{errors.slice(0, 4).join(' · ')}</div>}
       <div className="row" style={{ justifyContent: 'flex-end' }}>
         <button className="btn ghost" onClick={onClose}>
-          Cancel
+          {t('tr.cancel')}
         </button>
         <button className="btn primary" onClick={create}>
-          Create
+          {t('hv.create')}
         </button>
       </div>
     </Dialog>

@@ -4,8 +4,9 @@ import { detectLang, rich, t, withSubjectAndBody } from './i18n';
 import type { Entry } from './messages/entry';
 import { core } from './messages/core';
 import { train } from './messages/train';
+import { home } from './messages/home';
 
-const parts: Record<string, Record<string, Entry>> = { core, train };
+const parts: Record<string, Record<string, Entry>> = { core, train, home };
 
 /** The placeholders and marks of a text, to compare languages. */
 const shape = (s: string) => ({

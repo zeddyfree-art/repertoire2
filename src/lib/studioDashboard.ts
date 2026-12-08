@@ -1,3 +1,4 @@
+import { lang } from './i18n';
 import { State } from './srs';
 import { movesAt, ROOT, stats, type Repertoire } from './repertoire';
 
@@ -61,7 +62,7 @@ export function recentlyPracticed(reps: readonly Repertoire[], now = new Date())
   const dayKey = (d: Date) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].join('-');
   const days = Array.from({ length: 7 }, (_, index) => {
     const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6 + index);
-    return { key: dayKey(day), label: day.toLocaleDateString('en', { weekday: 'short' }), count: 0 };
+    return { key: dayKey(day), label: day.toLocaleDateString(lang(), { weekday: 'short' }), count: 0 };
   });
   const byDate = new Map(days.map((day) => [day.key, day]));
   for (const rep of reps) for (const card of Object.values(rep.cards)) {

@@ -4,17 +4,20 @@ import { toMoves, type Repertoire } from '../lib/repertoire';
 import { useApp } from '../lib/store';
 import { Dialog } from './Dialog';
 import { Icon } from './Icon';
+import { rich, t, useLang, type MessageKey } from '../lib/i18n';
 
 type Conflicts = 'both' | 'keep-mine';
 type Mode = 'add' | 'replace';
 
 const count = (n: number) => n.toLocaleString();
-const plural = (n: number, one: string, many = `${one}s`) => `${count(n)} ${n === 1 ? one : many}`;
+/** A count in words, e.g. t('ip.moves') with {c} the number as written and {n} for the plural. */
+const plural = (n: number, key: MessageKey) => t(key, { c: count(n), n });
 
 /** Adds the lines of a PGN (pasted or from a file) to an existing repertoire, or replaces what it holds with them.
  *  What the file contains (and, when replacing, what goes) is shown first, so nothing happens blindly; one Undo takes
  *  the whole import back. */
 export function ImportPgnDialog({ rep, onClose }: { rep: Repertoire; onClose: () => void }) {
+  useLang();
   const [text, setText] = useState('');
   const [file, setFile] = useState<{ name: string; size: number } | null>(null);
   const [mode, setMode] = useState<Mode>('add');
@@ -46,7 +49,7 @@ export function ImportPgnDialog({ rep, onClose }: { rep: Repertoire; onClose: ()
       } catch (e) {
         if (!stale) {
           setResult(null);
-          setFailure((e as Error).message || 'This does not look like a PGN.');
+          setFailure((e as Error).message || t('ip.notPgn'));
         }
       } finally {
         if (!stale) setBusy(false);
@@ -64,18 +67,18 @@ export function ImportPgnDialog({ rep, onClose }: { rep: Repertoire; onClose: ()
       setText(await f.text());
       setFile({ name: f.name, size: f.size });
     } catch {
-      useApp.getState().showToast('Could not read that file');
+      useApp.getState().showToast(t('ip.readFail'));
     }
   };
 
   const paste = async () => {
     try {
       const clip = await navigator.clipboard.readText();
-      if (!clip.trim()) return useApp.getState().showToast('The clipboard is empty');
+      if (!clip.trim()) return useApp.getState().showToast(t('ip.clipEmpty'));
       setText(clip);
       setFile(null);
     } catch {
-      useApp.getState().showToast('Your browser did not allow clipboard access. Paste into the box with Ctrl+V instead.');
+      useApp.getState().showToast(t('ip.clipDenied'));
     }
   };
 
@@ -93,12 +96,12 @@ export function ImportPgnDialog({ rep, onClose }: { rep: Repertoire; onClose: ()
         done = replaceWithGames(current, parsed, { keepProgress });
         return done.rep;
       },
-      'PGN replace',
+      t('ip.undoReplace'),
     );
     const total = toMoves(done.alreadyHad + done.added);
-    const parts = [plural(toMoves(done.added), 'new move')];
-    if (done.removed) parts.push(`${plural(toMoves(done.removed), 'move')} removed`);
-    showToast(`Replaced with ${plural(total, 'move')} from the file (${parts.join(', ')})`, { label: 'Undo', run: undoLast });
+    const parts = [plural(toMoves(done.added), 'ip.newMoves')];
+    if (done.removed) parts.push(plural(toMoves(done.removed), 'ip.removedMoves'));
+    showToast(t('ip.replaced', { c: count(total), n: total, parts: parts.join(', ') }), { label: t('tr.undo'), run: undoLast });
     onClose();
   };
 
@@ -114,46 +117,40 @@ export function ImportPgnDialog({ rep, onClose }: { rep: Repertoire; onClose: ()
         done = importGames(current, parsed, { conflicts });
         return done.rep;
       },
-      'PGN import',
+      t('ip.undoImport'),
     );
-    const parts = [plural(toMoves(done.added), 'move')];
-    if (done.comments) parts.push(plural(done.comments, 'comment'));
-    if (done.drawings) parts.push(plural(done.drawings, 'arrow or circle', 'arrows and circles'));
-    if (done.symbols) parts.push(plural(done.symbols, 'symbol'));
-    showToast(`Added ${parts.join(', ')}`, { label: 'Undo', run: undoLast });
+    const parts = [plural(toMoves(done.added), 'ip.moves')];
+    if (done.comments) parts.push(plural(done.comments, 'ip.comments'));
+    if (done.drawings) parts.push(plural(done.drawings, 'ip.drawings'));
+    if (done.symbols) parts.push(plural(done.symbols, 'ip.symbols'));
+    showToast(t('ip.added', { parts: parts.join(', ') }), { label: t('tr.undo'), run: undoLast });
     onClose();
   };
 
   const clashes = result ? result.alternatives + result.skippedConflicts : 0;
-  const side = rep.side === 'white' ? 'White' : 'Black';
+  const side = t(rep.side === 'white' ? 'ip.white' : 'ip.black');
 
   return (
-    <Dialog title={`Import a PGN into “${rep.name}”`} onClose={onClose}>
-      <div className="row wrap" role="radiogroup" aria-label="What to do with the moves you have now" style={{ gap: 6 }}>
+    <Dialog title={t('ip.title', { name: rep.name })} onClose={onClose}>
+      <div className="row wrap" role="radiogroup" aria-label={t('ip.modeAria')} style={{ gap: 6 }}>
         <span className={`chip ${mode === 'add' ? 'on' : ''}`} role="radio" aria-checked={mode === 'add'} tabIndex={0} onClick={() => setMode('add')} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setMode('add'))}>
-          Add to it
+          {t('ip.add')}
         </span>
         <span className={`chip ${mode === 'replace' ? 'on' : ''}`} role="radio" aria-checked={mode === 'replace'} tabIndex={0} onClick={() => setMode('replace')} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setMode('replace'))}>
-          Replace it
+          {t('ip.replace')}
         </span>
       </div>
       <div className="muted small">
         {mode === 'add' ? (
-          <>
-            Paste a PGN or choose a file (a Lichess study, a Chessable or Chessbook export, ChessBase…). Moves you already have
-            are kept; new lines are added, and comments and arrows or circles are filled in where they are missing.
-          </>
+          t('ip.addHelp')
         ) : (
-          <>
-            The repertoire becomes what the file holds: its moves, comments, arrows and symbols. Moves that are not in the
-            file are removed. Your notes on positions that stay, and the engine’s verdicts on moves that stay, are kept.
-          </>
+          t('ip.replaceHelp')
         )}
       </div>
       {mode === 'replace' && (
         <label className="row small" style={{ gap: 6, cursor: 'pointer' }}>
           <input type="checkbox" checked={keepProgress} onChange={(e) => setKeepProgress(e.target.checked)} />
-          Keep my training progress for the moves that stay
+          {t('ip.keepProgress')}
         </label>
       )}
 
@@ -171,7 +168,7 @@ export function ImportPgnDialog({ rep, onClose }: { rep: Repertoire; onClose: ()
                 setText('');
               }}
             >
-              Remove
+              {t('ip.remove')}
             </button>
           </div>
         ) : (
@@ -181,13 +178,13 @@ export function ImportPgnDialog({ rep, onClose }: { rep: Repertoire; onClose: ()
             autoFocus
             value={text}
             spellCheck={false}
-            placeholder="Paste a PGN here (Ctrl+V), or drop a file on this window…"
+            placeholder={t('ip.placeholder')}
             onChange={(e) => setText(e.target.value)}
           />
         )}
         <div className="row wrap">
           <label className="btn">
-            <Icon name="upload" size={16} /> Choose file…
+            <Icon name="upload" size={16} /> {t('ip.choose')}
             <input
               type="file"
               accept=".pgn,text/plain"
@@ -199,50 +196,51 @@ export function ImportPgnDialog({ rep, onClose }: { rep: Repertoire; onClose: ()
             />
           </label>
           <button className="btn" onClick={paste}>
-            <Icon name="copy" size={16} /> Paste from clipboard
+            <Icon name="copy" size={16} /> {t('ip.paste')}
           </button>
         </div>
       </div>
 
-      {busy && <div className="muted small">Reading…</div>}
+      {busy && <div className="muted small">{t('ip.reading')}</div>}
       {failure && <div className="notice error small">{failure}</div>}
 
       {replacing && !busy && result && result.found > 0 && (
         <>
           <div className="stat-row wrap">
-            <div className="stat" title={`${count(replacing.alreadyHad + replacing.added)} half-moves`}>
+            <div className="stat" title={t('ip.halfMoves', { c: count(replacing.alreadyHad + replacing.added) })}>
               <b>{count(toMoves(replacing.alreadyHad + replacing.added))}</b>
-              <span>moves in the file</span>
+              <span>{t('ip.inFile')}</span>
             </div>
-            <div className="stat" title={`${count(replacing.added)} half-moves`}>
+            <div className="stat" title={t('ip.halfMoves', { c: count(replacing.added) })}>
               <b>{count(toMoves(replacing.added))}</b>
-              <span>new</span>
+              <span>{t('ip.new')}</span>
             </div>
-            <div className="stat" title={`${count(replacing.removed)} half-moves`}>
+            <div className="stat" title={t('ip.halfMoves', { c: count(replacing.removed) })}>
               <b style={{ color: replacing.removed ? 'var(--gap)' : undefined }}>{count(toMoves(replacing.removed))}</b>
-              <span>removed</span>
+              <span>{t('ip.removed')}</span>
             </div>
             {keepProgress && (
-              <div className="stat" title="Your moves that stay and that you had already learned">
+              <div className="stat" title={t('ip.keptTitle')}>
                 <b>{count(replacing.keptProgress)}</b>
-                <span>keep their progress</span>
+                <span>{t('ip.kept')}</span>
               </div>
             )}
           </div>
           <div className="small muted">
-            {plural(result.games, 'game')} read in the file. You play {side} here, so its {side} moves are your training cards.
+            {t('ip.readReplace', { c: count(result.games), n: result.games, side })}
           </div>
           {replacing.removed > 0 && (
             <div className="notice small">
-              {plural(toMoves(replacing.removed), 'move')} of your repertoire {toMoves(replacing.removed) === 1 ? 'is' : 'are'} not in the file and{' '}
-              {toMoves(replacing.removed) === 1 ? 'goes' : 'go'}
-              {replacing.removedLearned ? `, with the progress of ${plural(replacing.removedLearned, 'move')} you had learned` : ''}. Undo takes it all
-              back right after.
+              {t('ip.goes', {
+                c: count(toMoves(replacing.removed)),
+                n: toMoves(replacing.removed),
+                learned: replacing.removedLearned ? plural(replacing.removedLearned, 'ip.goesLearned') : '',
+              })}
             </div>
           )}
           {result.errors.length > 0 && (
             <div className="notice small">
-              <b>Good to know</b>
+              <b>{t('ip.goodToKnow')}</b>
               <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
                 {result.errors.slice(0, 5).map((e) => (
                   <li key={e}>{e}</li>
@@ -253,65 +251,65 @@ export function ImportPgnDialog({ rep, onClose }: { rep: Repertoire; onClose: ()
         </>
       )}
       {mode === 'replace' && result && !busy && result.found === 0 && (
-        <div className="notice error small">No chess moves found in this text. Is it a PGN?</div>
+        <div className="notice error small">{t('ip.noMoves')}</div>
       )}
 
       {mode === 'add' && result && !busy && (
         <>
           <div className="stat-row wrap">
-            <div className="stat" title={`${count(result.added)} half-moves`}>
+            <div className="stat" title={t('ip.halfMoves', { c: count(result.added) })}>
               <b>{count(toMoves(result.added))}</b>
-              <span>new {toMoves(result.added) === 1 ? 'move' : 'moves'}</span>
+              <span>{t('ip.newMovesLabel', { n: toMoves(result.added) })}</span>
             </div>
             <div className="stat">
               <b>{count(result.comments)}</b>
-              <span>new {result.comments === 1 ? 'comment' : 'comments'}</span>
+              <span>{t('ip.newComments', { n: result.comments })}</span>
             </div>
-            <div className="stat" title="Drawn on the board, like on Lichess">
+            <div className="stat" title={t('ip.drawnTitle')}>
               <b>{count(result.drawings)}</b>
-              <span>arrows &amp; circles</span>
+              <span>{t('ip.arrows')}</span>
             </div>
             {result.symbols > 0 && (
-              <div className="stat" title="Annotation symbols such as !, ?! and ±">
+              <div className="stat" title={t('ip.symbolsTitle')}>
                 <b>{count(result.symbols)}</b>
-                <span>symbols</span>
+                <span>{t('ip.symbolsLabel')}</span>
               </div>
             )}
-            <div className="stat" title={`${count(result.alreadyHad)} half-moves`}>
+            <div className="stat" title={t('ip.halfMoves', { c: count(result.alreadyHad) })}>
               <b>{count(toMoves(result.alreadyHad))}</b>
-              <span>already there</span>
+              <span>{t('ip.already')}</span>
             </div>
           </div>
           <div className="small muted">
-            {plural(result.games, 'game')} read in the file. You play {side} here, so the {side} moves that are added become training cards.
+            {t('ip.readAdd', { c: count(result.games), n: result.games, side })}
           </div>
 
           {clashes > 0 && (
             <div className="field">
-              <label>Where you already play a different move</label>
+              <label>{t('ip.clashLabel')}</label>
               <label className="radio">
                 <input type="radio" name="conflicts" checked={conflicts === 'both'} onChange={() => setConflicts('both')} />
                 <span>
-                  <b>Keep both</b>: the file’s {plural(clashes, 'move')} {clashes === 1 ? 'is' : 'are'} added next to yours; in training either counts as correct.
+                  {rich('ip.keepBoth', { c: count(clashes), n: clashes })}
                 </span>
               </label>
               <label className="radio">
                 <input type="radio" name="conflicts" checked={conflicts === 'keep-mine'} onChange={() => setConflicts('keep-mine')} />
                 <span>
-                  <b>Keep only my move</b>: skip the file’s move and the lines after it.
+                  {rich('ip.keepMine')}
                 </span>
               </label>
             </div>
           )}
 
           {result.found === 0 ? (
-            <div className="notice error small">No chess moves found in this text. Is it a PGN?</div>
+            <div className="notice error small">{t('ip.noMoves')}</div>
           ) : (
-            changes === 0 && <div className="notice small">Nothing new: everything in this file is already in your repertoire.</div>
+            changes === 0 && <div className="notice small">{t('ip.nothingNew')}</div>
           )}
           {result.errors.length > 0 && (
             <div className="notice small">
-              <b>Good to know</b>
+              <b>{t('ip.goodToKnow')}</b>
               <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
                 {result.errors.slice(0, 5).map((e) => (
                   <li key={e}>{e}</li>
@@ -324,15 +322,15 @@ export function ImportPgnDialog({ rep, onClose }: { rep: Repertoire; onClose: ()
 
       <div className="row" style={{ justifyContent: 'flex-end' }}>
         <button className="btn ghost" onClick={onClose}>
-          Cancel
+          {t('tr.cancel')}
         </button>
         {mode === 'replace' ? (
           <button className={`btn ${replacing?.removed ? 'danger solid' : 'primary'}`} disabled={!replacing || busy || !result || result.found === 0} onClick={replace}>
-            {replacing && result && result.found > 0 ? `Replace with ${plural(toMoves(replacing.alreadyHad + replacing.added), 'move')}` : 'Replace'}
+            {replacing && result && result.found > 0 ? plural(toMoves(replacing.alreadyHad + replacing.added), 'ip.replaceWith') : t('ip.replaceBtn')}
           </button>
         ) : (
           <button className="btn primary" disabled={!result || busy || changes === 0} onClick={add}>
-            {result && changes > 0 ? (result.added > 0 ? `Add ${plural(toMoves(result.added), 'move')}` : 'Add comments & symbols') : 'Add'}
+            {result && changes > 0 ? (result.added > 0 ? plural(toMoves(result.added), 'ip.addMoves') : t('ip.addComments')) : t('ip.addBtn')}
           </button>
         )}
       </div>
