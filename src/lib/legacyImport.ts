@@ -12,6 +12,7 @@ import type { AppData, Profile } from './store';
 import { flushLocal, useApp, useSaveState } from './store';
 import type { Repertoire } from './repertoire';
 import { State } from './srs';
+import { t } from './i18n';
 
 export const LEGACY_PROMPT_KEY = 'repertoire2-legacy-import-dismissed';
 const LEGACY_DATABASE = 'repertoire-data';
@@ -164,7 +165,7 @@ export function mergeLegacyData(current: AppData, snapshot: LegacySnapshot, incl
  * Includes stored FSRS cards intact; no auto-reset or due-date changes.
  */
 export async function importLegacy(snapshot: LegacySnapshot, includeHistory: boolean): Promise<LegacyPlan> {
-  if (!validLegacyData(snapshot.data)) throw new Error('Old app data was not recognized.');
+  if (!validLegacyData(snapshot.data)) throw new Error(t('li.unrecognized'));
   const current = useApp.getState().data;
   const gameStore = useGames.getState();
   const preview = legacyPlan(current, gameStore.data.games.map((g) => g.id), snapshot, includeHistory);
@@ -181,7 +182,7 @@ export async function importLegacy(snapshot: LegacySnapshot, includeHistory: boo
     ));
   }
   await Promise.all([flushLocal(), flushGames()]);
-  if (useSaveState.getState().status === 'error') throw new Error('Saving the imported repertoires failed. Check browser storage.');
+  if (useSaveState.getState().status === 'error') throw new Error(t('li.saveFailed'));
   try { localStorage.setItem(LEGACY_PROMPT_KEY, '1'); } catch { /* no browser storage */ }
   return preview;
 }

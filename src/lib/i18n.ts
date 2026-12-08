@@ -3,6 +3,8 @@ import type { Entry } from './messages/entry';
 import { core } from './messages/core';
 import { train } from './messages/train';
 import { home } from './messages/home';
+import { settings } from './messages/settings';
+import { legacy } from './messages/legacy';
 
 // The app's language. UK English is the text the app is written in; every text has its Spanish and Dutch next to it
 // (src/lib/messages/), so the compiler refuses a text without them. US English only differs where it is spelled
@@ -19,7 +21,7 @@ export const LANGS: { id: Lang; name: string }[] = [
   { id: 'nl', name: 'Nederlands' },
 ];
 
-const MESSAGES = { ...core, ...train, ...home } satisfies Record<string, Entry>;
+const MESSAGES = { ...core, ...train, ...home, ...settings, ...legacy } satisfies Record<string, Entry>;
 export type MessageKey = keyof typeof MESSAGES;
 
 const KEY = 'repertoire2-language';
@@ -72,7 +74,8 @@ export function setLang(value: Lang) {
 }
 
 function raw(key: MessageKey, language: Lang): string {
-  const e: Entry = MESSAGES[key];
+  const e = MESSAGES[key] as Entry | undefined;
+  if (!e) return key;
   if (language === 'es') return e.es;
   if (language === 'nl') return e.nl;
   if (language === 'en-US') return e.us ?? e.en;
@@ -133,6 +136,11 @@ export function useLang(): Lang {
     lang,
     () => 'en-GB' as Lang,
   );
+}
+
+/** A table of names by id that reads `prefix.id` in the current language whenever it is used. */
+export function localized<K extends string>(prefix: string): Readonly<Record<K, string>> {
+  return new Proxy({} as Record<K, string>, { get: (_, id) => t(`${prefix}.${String(id)}` as MessageKey) });
 }
 
 /** Every key, for tests. */

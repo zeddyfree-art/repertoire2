@@ -5,8 +5,10 @@ import type { Entry } from './messages/entry';
 import { core } from './messages/core';
 import { train } from './messages/train';
 import { home } from './messages/home';
+import { settings } from './messages/settings';
+import { legacy } from './messages/legacy';
 
-const parts: Record<string, Record<string, Entry>> = { core, train, home };
+const parts: Record<string, Record<string, Entry>> = { core, train, home, settings, legacy };
 
 /** The placeholders and marks of a text, to compare languages. */
 const shape = (s: string) => ({

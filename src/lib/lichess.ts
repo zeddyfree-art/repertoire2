@@ -1,5 +1,6 @@
 // Lichess connection: Opening Explorer (needs a token since 2026), cloud evaluations
 // (anonymous), and "Login with Lichess" via OAuth PKCE (no app registration needed).
+import { localized } from './i18n';
 import { createStore, get, getMany, set } from 'idb-keyval';
 
 export const EXPLORER = 'https://explorer.lichess.org';
@@ -9,14 +10,8 @@ export const RATING_BUCKETS = [0, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2500
 export const SPEEDS = ['ultraBullet', 'bullet', 'blitz', 'rapid', 'classical', 'correspondence'] as const;
 export type Speed = (typeof SPEEDS)[number];
 
-export const SPEED_LABELS: Record<Speed, string> = {
-  ultraBullet: 'UltraBullet',
-  bullet: 'Bullet',
-  blitz: 'Blitz',
-  rapid: 'Rapid',
-  classical: 'Classical',
-  correspondence: 'Correspondence',
-};
+/** The names of the time controls, in the app's language. */
+export const SPEED_LABELS = localized<Speed>('speed');
 
 export function ratingLabel(bucket: number): string {
   const i = RATING_BUCKETS.indexOf(bucket as (typeof RATING_BUCKETS)[number]);
