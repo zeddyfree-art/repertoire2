@@ -13,6 +13,7 @@ import { AuthorText, PositionLinks, tailOf, useFlash } from './TrainView';
 import { useKey, useScrollToTop } from '../lib/hooks';
 import { moveNo } from '../lib/analysis';
 import { OpeningLabel } from './OpeningLabel';
+import { rich, t, useLang } from '../lib/i18n';
 
 /**
  * Review in whole lines: you play every one of your moves of a line, from the start (or the branch you train), and
@@ -35,6 +36,7 @@ export function LineReviewSession({
   onDone?: (score: { good: number; bad: number }) => void;
 }) {
   useScrollToTop();
+  useLang();
   const updateRep = useApp((s) => s.updateRep);
   const showToast = useApp((s) => s.showToast);
   const startKey = start.at(-1)?.to ?? ROOT;
@@ -109,7 +111,7 @@ export function LineReviewSession({
     setShapes([]);
     setSaid(null);
     setMessage(
-      pass.current === 'test' ? 'Your new moves once more, without help.' : pass.current === 'retry' ? 'The moves you missed, once more.' : null,
+      pass.current === 'test' ? t('lr.newOnce') : pass.current === 'retry' ? t('lr.missedOnce') : null,
     );
     setLineNo((n) => n + 1);
   };
@@ -131,7 +133,7 @@ export function LineReviewSession({
     if (i >= plan.length) {
       setPhase('between');
       setScore((s) => ({ ...s, lines: s.lines + 1 }));
-      setMessage(<>Line done ✓</>);
+      setMessage(t('lr.lineDone'));
       later(nextLine, 900);
       return;
     }
@@ -141,7 +143,7 @@ export function LineReviewSession({
     // A new move outside this session is played for you; one you were shown earlier in the session you play (ungraded).
     if (!m.mine || (card?.state === State.New && !target && !taught.current.has(m.id))) {
       setPhase('auto');
-      if (m.mine) setMessage(<>Not learned yet: {m.san}</>);
+      if (m.mine) setMessage(t('lr.notLearned', { san: m.san }));
       later(
         () => {
           setPos(m.to);
@@ -162,14 +164,10 @@ export function LineReviewSession({
       const mine = movesAt(rep, m.from).find((x) => x.uci === m.uci)?.comment?.trim();
       const ply = start.length + i;
       setShapes([moveArrow(m.uci, rep.side)]);
-      setMessage(
-        <>
-          New move: play <b>{m.san}</b>
-        </>,
-      );
+      setMessage(rich('tr.newMove', { san: m.san }));
       setTeachWords([
               theirs && prev ? { label: `${moveNo(ply - 1)}${prev.san}`, text: theirs } : undefined,
-              note ? { label: 'Note', text: note } : undefined,
+              note ? { label: t('tr.note'), text: note } : undefined,
               mine ? { label: `${moveNo(ply)}${m.san}`, text: mine } : undefined,
             ]);
     } else setShapes([]);
@@ -198,11 +196,7 @@ export function LineReviewSession({
       setPhase('auto');
       setPos(m.to);
       setLastMove(uciToArrow(m.uci));
-      setMessage(
-        <>
-          <b>{m.san}</b> is in your repertoire too, but this line goes on with your other move here.
-        </>,
-      );
+      setMessage(rich('lr.alsoYours', { san: m.san }));
       const keep = shapes;
       later(() => {
         setPos(current.from);
@@ -220,7 +214,7 @@ export function LineReviewSession({
       setShapes([]);
       setPos(m.to);
       setLastMove(uciToArrow(m.uci));
-      setMessage(<>Now once more, without the arrow.</>);
+      setMessage(t('tr.onceMoreNoArrow'));
       later(() => {
         setPos(current.from);
         setLastMove(i > 0 && plan ? uciToArrow(plan[i - 1].uci) : startMove ? uciToArrow(startMove.uci) : null);
@@ -258,11 +252,7 @@ export function LineReviewSession({
     setPhase('auto');
     setPos(m.to);
     setLastMove(uciToArrow(m.uci));
-    setMessage(
-      <>
-        Not your repertoire move. Play <b>{current.san}</b>.
-      </>,
-    );
+    setMessage(rich('tr.notRep', { san: current.san }));
     later(() => {
       setPos(current.from);
       setLastMove(i > 0 && plan ? uciToArrow(plan[i - 1].uci) : startMove ? uciToArrow(startMove.uci) : null);
@@ -319,29 +309,29 @@ export function LineReviewSession({
     const c = counts(rep);
     return (
       <div style={{ maxWidth: 560, margin: '40px auto' }} className="card card-pad stack">
-        <h2>Session complete 🎉</h2>
+        <h2>{t('tr.sessionDone')}</h2>
         <div className="stat-row">
           <div className="stat">
             <b>{score.lines}</b>
-            <span>{score.lines === 1 ? 'line' : 'lines'}</span>
+            <span>{t('lr.lines', { n: score.lines })}</span>
           </div>
           <div className="stat">
             <b style={{ color: 'var(--mine)' }}>{score.good}</b>
-            <span>right first time</span>
+            <span>{t('tr.rightFirst')}</span>
           </div>
           <div className="stat">
             <b style={{ color: 'var(--gap)' }}>{score.bad}</b>
-            <span>wrong (coming back soon)</span>
+            <span>{t('tr.wrongSoon')}</span>
           </div>
           <div className="stat">
             <b>{c.due}</b>
-            <span>still due</span>
+            <span>{t('tr.stillDue')}</span>
           </div>
         </div>
         {saved && <SavedNote state={saved} />}
         <div className="row">
           <button className="btn primary" onClick={onExit}>
-            Back
+            {t('tr.back')}
           </button>
         </div>
       </div>
@@ -367,24 +357,24 @@ export function LineReviewSession({
         <div className="card card-pad stack">
           <div className="row">
             <span className="big-count">{left}</span>
-            <span className="muted">to review</span>
+            <span className="muted">{t('lr.toReview')}</span>
             <span className="spacer" />
-            <span className="badge">line {lineNo}</span>
-            <span className="badge mine">{score.good} right</span>
-            <span className="badge gap">{score.bad} wrong</span>
+            <span className="badge">{t('lr.lineNo', { n: lineNo })}</span>
+            <span className="badge mine">{t('tr.right', { n: score.good })}</span>
+            <span className="badge gap">{t('tr.wrong', { n: score.bad })}</span>
           </div>
-          <div className="small muted train-context">{tailOf(played) || 'Starting position'}</div>
+          <div className="small muted train-context">{tailOf(played) || t('tr.start')}</div>
           <OpeningLabel keys={(lineFromSans(played) ?? []).map((m) => m.to)} reserve />
           <div className={`feedback ${missed ? 'bad' : 'info'}`}>
-            {message ?? (phase === 'await' ? 'Your move.' : 'Opponent is thinking…')}
+            {message ?? t(phase === 'await' ? 'tr.yourMove' : 'lr.thinking')}
           </div>
           <div className="row">
             <button className="btn" onClick={hint} disabled={!canHint}>
-              <Icon name="hint" size={16} /> Hint
+              <Icon name="hint" size={16} /> {t('tr.hint')}
             </button>
             <span className="spacer" />
             <button className="btn ghost" onClick={stop}>
-              Stop
+              {t('tr.stop')}
             </button>
           </div>
           <PositionLinks line={lineFromSans(played) ?? []} positionKey={pos} orientation={rep.side} />
@@ -392,9 +382,8 @@ export function LineReviewSession({
           {teaching ? <AuthorText words={teachWords} /> : said && <AuthorText words={[said]} />}
         </div>
         <div className="help">
-          You play every one of your moves in the line; the opponent’s are played for you. Moves that are due count as in
-          the card review; a move that is not due only counts when you get it wrong.
-          <span className="desktop-only"> Key: H hint.</span>
+          {t('lr.help')}
+          <span className="desktop-only">{t('lr.key')}</span>
         </div>
       </div>
     </div>

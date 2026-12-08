@@ -2,6 +2,7 @@
 // "your move" in the repertoire: position where it is your turn -> the move you play.
 import { createEmptyCard, fsrs, Rating, State, type Card, type Grade } from 'ts-fsrs';
 import { edgeId, inTrainDepth, myEdgesInOrder, splitEdgeId, type Repertoire, type SrsCard } from './repertoire';
+import { t } from './i18n';
 
 const scheduler = fsrs({ request_retention: 0.9, enable_fuzz: true });
 
@@ -124,12 +125,12 @@ export function counts(rep: Repertoire, now = Date.now()) {
 
 export function formatInterval(ms: number): string {
   const min = ms / 60000;
-  if (min < 60) return `${Math.max(1, Math.round(min))} min`;
+  if (min < 60) return t('iv.min', { n: Math.max(1, Math.round(min)) });
   const h = min / 60;
-  if (h < 24) return `${Math.round(h)} h`;
+  if (h < 24) return t('iv.h', { n: Math.round(h) });
   const d = h / 24;
-  if (d < 31) return `${Math.round(d)} d`;
+  if (d < 31) return t('iv.d', { n: Math.round(d) });
   const mo = d / 30.4;
-  if (mo < 12) return `${Math.round(mo)} mo`;
-  return `${(d / 365).toFixed(1)} y`;
+  if (mo < 12) return t('iv.mo', { n: Math.round(mo) });
+  return t('iv.y', { n: (d / 365).toFixed(1) });
 }

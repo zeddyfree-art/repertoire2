@@ -9,6 +9,7 @@ import { LineReviewSession } from './LineReview';
 import { DeckTabs, MistakeSession } from './MistakesTrain';
 import { SavedNote } from './SaveIndicator';
 import { ReviewSession, type SessionScore } from './TrainView';
+import { t, useLang } from '../lib/i18n';
 
 /** The player's training choices, changed here and synced to their other devices. */
 export function useTrainPrefs(): [TrainPrefs, (patch: Partial<TrainPrefs>) => void] {
@@ -21,6 +22,7 @@ export function useTrainPrefs(): [TrainPrefs, (patch: Partial<TrainPrefs>) => vo
 /** One repertoire's review setting: whole lines or single cards. Kept with the repertoire, the same on all your devices.
  *  New moves are not a number per session: Learn new moves goes on until you stop. */
 export function RepSessionSettings({ rep, compact = false }: { rep: Repertoire; compact?: boolean }) {
+  useLang();
   const [prefs] = useTrainPrefs();
   const own = repTraining(rep, prefs);
   const set = (patch: { wholeLines?: boolean }) =>
@@ -29,8 +31,8 @@ export function RepSessionSettings({ rep, compact = false }: { rep: Repertoire; 
     <label className="row small" style={{ gap: 6, cursor: 'pointer', alignItems: 'flex-start' }}>
       <input type="checkbox" checked={own.wholeLines} onChange={(e) => set({ wholeLines: e.target.checked })} style={{ marginTop: 2 }} />
       <span>
-        <b>Play whole lines</b>
-        {!compact && <span className="muted"> — you play all your moves of each line, for the reflex; a move that is not due only counts when you get it wrong.</span>}
+        <b>{t('td.wholeLines')}</b>
+        {!compact && <span className="muted">{t('td.wholeLinesHelp')}</span>}
       </span>
     </label>
   );
@@ -38,6 +40,7 @@ export function RepSessionSettings({ rep, compact = false }: { rep: Repertoire; 
 
 /** Today's settings: your mistake cards, and each repertoire's own settings in one place. */
 function TodaySettings({ reps }: { reps: Repertoire[] }) {
+  useLang();
   return (
     <div className="stack" style={{ gap: 10 }}>
       {reps.map((r) => (
@@ -46,18 +49,19 @@ function TodaySettings({ reps }: { reps: Repertoire[] }) {
             <b>
               {r.side === 'white' ? '♔' : '♚'} {r.name}
             </b>
-            <span className="faint"> · {r.trainDepth ? `up to move ${r.trainDepth}` : 'all moves'} (on its own tab)</span>
+            <span className="faint">{t('td.onOwnTab', { depth: r.trainDepth ? t('tv.upTo', { n: r.trainDepth }) : t('tv.allMoves') })}</span>
           </div>
           <RepSessionSettings rep={r} compact />
         </div>
       ))}
-      <div className="small faint">Training style is saved per repertoire. New moves are introduced only from Learn new moves.</div>
+      <div className="small faint">{t('td.styleNote')}</div>
     </div>
   );
 }
 
 /** The Train tab's first page: one button for today's session over everything. */
 export function TodayTrain() {
+  useLang();
   const [prefs, setPrefs] = useTrainPrefs();
   const myCards = useApp((s) => (s.data.mistakes ?? []).some((m) => m.profileId === s.data.activeProfileId));
   const data = useApp((s) => s.data);
@@ -104,89 +108,80 @@ export function TodayTrain() {
       <DeckTabs />
       <div className="card card-pad stack today-card">
         <div className="row">
-          <h2>Today</h2>
+          <h2>{t('td.today')}</h2>
           <span className="spacer" />
-          <button className="btn sm ghost" aria-pressed={settings} aria-expanded={settings} onClick={() => setSettings((x) => !x)} title="Session settings">
-            <Icon name="settings" size={15} /> Settings
+          <button className="btn sm ghost" aria-pressed={settings} aria-expanded={settings} onClick={() => setSettings((x) => !x)} title={t('td.settingsTitle')}>
+            <Icon name="settings" size={15} /> {t('tr.settings')}
           </button>
         </div>
-        <p className="muted">Review what is due, learn new moves or practise the moves you keep missing.</p>
+        <p className="muted">{t('td.lead')}</p>
         <div className="studio-train-entry-actions">
           <section className="studio-train-action">
-            <div className="studio-mini-kicker">SPACED REPETITION</div>
-            <h3>Review</h3>
-            <p>Only scheduled reviews. No new moves will be introduced.</p>
+            <div className="studio-mini-kicker">{t('td.kickReview')}</div>
+            <h3>{t('td.review')}</h3>
+            <p>{t('td.reviewLead')}</p>
             <button className="btn primary lg" disabled={!reviewPlan.total} onClick={() => setSession(reviewPlan.parts)}>
-              <Icon name="train" size={18}/> Review ({reviewPlan.total})
+              <Icon name="train" size={18}/> {t('tr.review', { n: reviewPlan.total })}
             </button>
-            {!reviewPlan.total && <small className="muted">You're up to date. Come back when cards are due.</small>}
+            {!reviewPlan.total && <small className="muted">{t('td.upToDate')}</small>}
           </section>
           <section className="studio-train-action">
-            <div className="studio-mini-kicker">EXPAND YOUR REPERTOIRE</div>
-            <h3>Learn new moves</h3>
-            <p>Learn prepared moves in one repertoire at your own pace. Stop whenever you like.</p>
+            <div className="studio-mini-kicker">{t('td.kickLearn')}</div>
+            <h3>{t('td.learn')}</h3>
+            <p>{t('td.learnLead')}</p>
             <label className="field">
-              <span className="small">Choose repertoire</span>
-              <select className="input" aria-label="Repertoire to learn" value={selectedForLearning || available[0]?.id || ''}
+              <span className="small">{t('td.choose')}</span>
+              <select className="input" aria-label={t('td.chooseAria')} value={selectedForLearning || available[0]?.id || ''}
                 onChange={(e) => setSelectedForLearning(e.target.value)}>
                 {available.length ? available.map((r) => (
-                  <option key={r.id} value={r.id}>{r.name} ({unlearnedMoves(r).length} new)</option>
-                )) : <option value="">No new moves available</option>}
+                  <option key={r.id} value={r.id}>{t('td.optionNew', { name: r.name, n: unlearnedMoves(r).length })}</option>
+                )) : <option value="">{t('td.noNew')}</option>}
               </select>
             </label>
             <button className="btn lg" disabled={!available.length}
               onClick={() => setLearningRep(available.some((r) => r.id === selectedForLearning) ? selectedForLearning : available[0].id)}>
-              <Icon name="play" size={18}/> Start learning
+              <Icon name="play" size={18}/> {t('td.startLearning')}
             </button>
           </section>
           <section className="studio-train-action studio-frequent-mistakes">
-            <h3>Frequent mistakes</h3>
-            <p>Practise repertoire moves that triggered a repeated-mistake warning. The most missed moves come first.</p>
+            <h3>{t('td.frequent')}</h3>
+            <p>{t('td.frequentLead')}</p>
             <button className="btn lg" disabled={!frequentCount} onClick={() => setSession(frequent)}>
-              <Icon name="train" size={18} /> Practise frequent mistakes ({frequentCount})
+              <Icon name="train" size={18} /> {t('td.practiseFrequent', { n: frequentCount })}
             </button>
-            {!frequentCount && <small className="muted">No flagged moves in your active training range yet.</small>}
+            {!frequentCount && <small className="muted">{t('td.noFlagged')}</small>}
           </section>
         </div>
         {reviewPlan.total > 0 && (
           <details className="studio-review-breakdown">
-            <summary className="small muted">Due across your repertoires ({reviewPlan.total})</summary>
+            <summary className="small muted">{t('td.dueAcross', { n: reviewPlan.total })}</summary>
             <ul className="today-list small">
               {reps.filter((r) => byRep.has(r.id)).map((r) => (
-                <li key={r.id}>{r.side === 'white' ? '♔' : '♚'} {r.name} — {byRep.get(r.id)?.reviews ?? 0} due</li>
+                <li key={r.id}>{t('td.repDue', { name: `${r.side === 'white' ? '♔' : '♚'} ${r.name}`, n: byRep.get(r.id)?.reviews ?? 0 })}</li>
               ))}
-              {mistakes && <li>My mistakes — {mistakes.cards.length} due</li>}
+              {mistakes && <li>{t('td.mistakesDue', { n: mistakes.cards.length })}</li>}
             </ul>
           </details>
         )}
         {myCards && (
           <label className="row small" style={{ gap: 6, cursor: 'pointer' }}>
             <input type="checkbox" checked={prefs.withMistakes} onChange={(e) => setPrefs({ withMistakes: e.target.checked })} />
-            Include my mistake cards
-            {!prefs.withMistakes && <span className="faint">(train them on their own tab)</span>}
+            {t('td.includeMistakes')}
+            {!prefs.withMistakes && <span className="faint">{t('td.ownTab')}</span>}
           </label>
         )}
         {paused.length > 0 && (
-          <div className="small faint">
-            Paused, so left out: {paused.map((r) => r.name).join(', ')}.
-          </div>
+          <div className="small faint">{t('td.pausedOut', { names: paused.map((r) => r.name).join(', ') })}</div>
         )}
         {settings && <TodaySettings reps={reps.filter((r) => !r.paused)} />}
       </div>
       <details className="card card-pad help">
         <summary>
-          <b style={{ color: 'var(--text)' }}>How today’s session works</b>
+          <b style={{ color: 'var(--text)' }}>{t('td.howTitle')}</b>
         </summary>
         <div className="stack" style={{ gap: 6, marginTop: 8 }}>
-          <div>
-            Review schedules only previously introduced moves (and due mistake cards if included). Learn new moves lets you
-            choose one repertoire, introduces only its unlearned SRS cards and continues until you stop or all moves are learned.
-            Both keep the same SRS history, due dates and notes. Paused repertoires are never included.
-          </div>
-          <div>
-            New repertoire moves are never introduced during Review. Practice all lines on an individual repertoire
-            remains available without changing SRS progress.
-          </div>
+          <div>{t('td.how1')}</div>
+          <div>{t('td.how2')}</div>
         </div>
       </details>
     </div>
@@ -196,6 +191,7 @@ export function TodayTrain() {
 /** A single continuous learning session; unreached cards stay new when Stop is pressed.
  * ReviewSession grades a new card only after it has been taught and recalled. */
 export function LearnNewMoves({ repId, onExit }: { repId: string; onExit: () => void }) {
+  useLang();
   const rep = useApp((s) => s.data.repertoires.find((r) => r.id === repId));
   const [batch, setBatch] = useState(0);
   const [learned, setLearned] = useState(0);
@@ -206,8 +202,8 @@ export function LearnNewMoves({ repId, onExit }: { repId: string; onExit: () => 
     const chosen = useApp.getState().data.repertoires.find((r) => r.id === repId);
     return chosen ? unlearnedMoves(chosen).slice(0, 3).map((i) => ({ ...i, kind: 'learn' as const })) : [];
   });
-  if (!rep) return <div className="card card-pad"><p>This repertoire is no longer available.</p><button className="btn" onClick={onExit}>Back</button></div>;
-  if (rep.paused) return <div className="card card-pad stack"><h2>Training paused</h2><p>Resume SRS from the repertoire card before learning new moves.</p><button className="btn" onClick={onExit}>Back</button></div>;
+  if (!rep) return <div className="card card-pad"><p>{t('td.repGone')}</p><button className="btn" onClick={onExit}>{t('tr.back')}</button></div>;
+  if (rep.paused) return <div className="card card-pad stack"><h2>{t('td.pausedTitle')}</h2><p>{t('td.pausedBody')}</p><button className="btn" onClick={onExit}>{t('tr.back')}</button></div>;
   const advance = () => {
     setLearned((n) => n + items.length);
     const current = useApp.getState().data.repertoires.find((r) => r.id === repId);
@@ -216,12 +212,12 @@ export function LearnNewMoves({ repId, onExit }: { repId: string; onExit: () => 
   };
   return (
     <div className="stack studio-continuous-learn" style={{ gap: 10 }}>
-      <div className="today-bar small"><b>Learn new moves</b><span className="muted"> · {rep.name} · keep learning until you stop</span></div>
+      <div className="today-bar small"><b>{t('td.learn')}</b><span className="muted">{t('td.learnBar', { name: rep.name })}</span></div>
       {!items.length ? (
         <div className="card card-pad stack studio-learning-rest">
-          <h2>All eligible moves introduced</h2>
-          <p>{learned} moves reviewed in this learning session. New cards will return later as scheduled reviews.</p>
-          <div className="row wrap"><button className="btn primary" onClick={onExit}>Finish for now</button></div>
+          <h2>{t('td.allIntroduced')}</h2>
+          <p>{t('td.learnedCount', { n: learned })}</p>
+          <div className="row wrap"><button className="btn primary" onClick={onExit}>{t('td.finish')}</button></div>
         </div>
       ) : (
         <ReviewSession key={batch} rep={rep} initial={items} onExit={onExit} onDone={advance} />
@@ -231,12 +227,13 @@ export function LearnNewMoves({ repId, onExit }: { repId: string; onExit: () => 
 }
 
 function partLabel(part: TodayPart | FrequentMistakesPart, name: string | undefined): string {
-  if (part.kind === 'mistakes') return `My mistakes (${part.cards.length})`;
-  return `${name ?? 'Repertoire'}: ${part.kind === 'new' ? 'new moves' : 'reviews'} (${part.items.length})`;
+  if (part.kind === 'mistakes') return t('td.partMistakes', { n: part.cards.length });
+  return t(part.kind === 'new' ? 'td.partNew' : 'td.partReviews', { name: name ?? t('td.repertoire'), n: part.items.length });
 }
 
 /** Today's session: its parts one after another, then one summary. */
 function TodaySession({ parts, onExit }: { parts: (TodayPart | FrequentMistakesPart)[]; onExit: () => void }) {
+  useLang();
   const reps = useApp((s) => s.data.repertoires);
   const activeRepId = useApp((s) => s.data.activeRepId);
   const profile = useApp(activeProfile);
@@ -260,7 +257,7 @@ function TodaySession({ parts, onExit }: { parts: (TodayPart | FrequentMistakesP
   }, [gone, index]);
 
   const next = (s: SessionScore) => {
-    setScore((t) => ({ good: t.good + s.good, bad: t.bad + s.bad }));
+    setScore((x) => ({ good: x.good + s.good, bad: x.bad + s.bad }));
     setIndex((i) => i + 1);
   };
 
@@ -268,9 +265,9 @@ function TodaySession({ parts, onExit }: { parts: (TodayPart | FrequentMistakesP
     if (!practice) return <TodayDone score={score} onBack={onExit} />;
     return (
       <div className="card card-pad stack">
-        <h2>Frequent mistakes practised</h2>
-        <p>{score.good} right first time · {score.bad} missed first time</p>
-        <button className="btn primary" onClick={onExit}>Back to Today</button>
+        <h2>{t('td.frequentDone')}</h2>
+        <p>{t('td.frequentScore', { good: score.good, bad: score.bad })}</p>
+        <button className="btn primary" onClick={onExit}>{t('td.backToday')}</button>
       </div>
     );
   }
@@ -278,11 +275,8 @@ function TodaySession({ parts, onExit }: { parts: (TodayPart | FrequentMistakesP
 
   const bar = (
     <div className="today-bar small">
-      <b>{practice ? 'Frequent mistakes' : 'Today'}</b>
-      <span className="muted">
-        {' '}
-        · part {index + 1} of {parts.length} · {practice ? rep?.name : partLabel(part, rep?.name)}
-      </span>
+      <b>{t(practice ? 'td.frequent' : 'td.today')}</b>
+      <span className="muted">{t('td.part', { i: index + 1, n: parts.length, label: (practice ? rep?.name : partLabel(part, rep?.name)) ?? '' })}</span>
     </div>
   );
   let body: React.ReactNode;
@@ -308,6 +302,7 @@ function TodaySession({ parts, onExit }: { parts: (TodayPart | FrequentMistakesP
 }
 
 function TodayDone({ score, onBack }: { score: SessionScore; onBack: () => void }) {
+  useLang();
   const data = useApp((s) => s.data);
   const profile = useApp(activeProfile);
   const [saved, setSaved] = useState<SaveResult | 'saving' | null>('saving');
@@ -327,26 +322,26 @@ function TodayDone({ score, onBack }: { score: SessionScore; onBack: () => void 
   const fresh = reps.filter((r) => !r.paused).reduce((a, r) => a + counts(r).fresh, 0);
   return (
     <div style={{ maxWidth: 560, margin: '40px auto' }} className="card card-pad stack">
-      <h2>Today done 🎉</h2>
+      <h2>{t('td.done')}</h2>
       <div className="stat-row">
         <div className="stat">
           <b style={{ color: 'var(--mine)' }}>{score.good}</b>
-          <span>right first time</span>
+          <span>{t('tr.rightFirst')}</span>
         </div>
         <div className="stat">
           <b style={{ color: 'var(--gap)' }}>{score.bad}</b>
-          <span>wrong (coming back soon)</span>
+          <span>{t('tr.wrongSoon')}</span>
         </div>
         <div className="stat">
           <b>{left.total}</b>
-          <span>still due</span>
+          <span>{t('tr.stillDue')}</span>
         </div>
       </div>
-      {fresh > 0 && <div className="small muted">{fresh} new moves are waiting for another day.</div>}
+      {fresh > 0 && <div className="small muted">{t('td.waiting', { n: fresh })}</div>}
       {saved && <SavedNote state={saved} />}
       <div className="row">
         <button className="btn primary" onClick={onBack}>
-          Back
+          {t('tr.back')}
         </button>
       </div>
     </div>

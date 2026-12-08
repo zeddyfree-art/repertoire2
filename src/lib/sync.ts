@@ -31,6 +31,7 @@ import { pawnquestGame, type PlayedGame } from './games';
 import { mergeGames, parseGamesFile, sameGames, serializeGames, useGames } from './gamesStore';
 import { applyRemoteCourses, coursesFile, loadCourses, mergeCourses, onLocalCourseChange, parseCoursesFile, sameCourses } from './courses/courses';
 import { mergeData, sameSyncedContent, type SyncBase } from './merge';
+import { t } from './i18n';
 import { exportBackup, flushLocal, loadSyncBase, parseBackup, saveSyncBase, useApp, useSaveState, type AppData } from './store';
 
 export type SyncStatus = 'unconfigured' | 'off' | 'syncing' | 'synced' | 'pending' | 'needs-auth' | 'error';
@@ -270,10 +271,10 @@ export async function reconnectMessage(): Promise<string> {
     return (e as Error).message;
   }
   const st = useSync.getState();
-  if (st.status === 'synced') return 'Up to date with Google Drive';
-  if (st.status === 'error') return `Google Drive sync failed: ${st.error ?? 'unknown error'}`;
-  if (st.status === 'needs-auth') return 'Google did not give access. Try again.';
-  return 'Connected to Google Drive';
+  if (st.status === 'synced') return t('sync.upToDate');
+  if (st.status === 'error') return t('sync.failed', { error: st.error ?? t('sync.unknown') });
+  if (st.status === 'needs-auth') return t('sync.noAccess');
+  return t('sync.connected');
 }
 
 export async function disconnectDrive() {

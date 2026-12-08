@@ -12,6 +12,7 @@ import { activeProfile, useApp } from '../lib/store';
 import { Board, moveArrow, type Shape } from './Board';
 import { OpeningLabel } from './OpeningLabel';
 import { AuthorText, PositionLinks, tailOf, useFlash } from './TrainView';
+import { rich, t, useLang } from '../lib/i18n';
 
 interface Words {
   label: string;
@@ -26,6 +27,7 @@ const pct = (x: number) => (x >= 0.1 ? `${Math.round(x * 100)}%` : x >= 0.01 ? `
  */
 export function PracticeSession({ rep, start, onExit }: { rep: Repertoire; start: PathStep[]; onExit: () => void }) {
   useScrollToTop();
+  useLang();
   const profile = useApp(activeProfile);
   const gamesData = useGames((s) => s.data);
   const startKey = start.at(-1)?.to ?? ROOT;
@@ -105,27 +107,27 @@ export function PracticeSession({ rep, start, onExit }: { rep: Repertoire; start
     if (k === steps.length) {
       setBusy(true);
       if (missed) {
-        setMessage(<>End of the line — once more, without a mistake.</>);
+        setMessage(t('pl.endAgain'));
         later(() => goTo(index), 1600);
         return;
       }
-      setMessage(line.via !== undefined ? <>End of the line ✓ (it transposed after {moveNo(start.length + line.via)}{steps[line.via].san})</> : <>End of the line ✓</>);
+      setMessage(line.via !== undefined ? t('pl.endVia', { move: `${moveNo(start.length + line.via)}${steps[line.via].san}` }) : t('pl.end'));
       setStats((s) => ({ ...s, lines: s.lines + 1 }));
       later(() => goTo(index + 1), 1400);
       return;
     }
     if (isMine(rep, next.from)) return;
     setBusy(true);
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       playMoveSound(next);
       setShown(next.to);
       setK(k + 1);
       setBusy(false);
       const said = next.comment?.trim();
       const note = rep.notes[next.to]?.trim();
-      setTheirs([...(said ? [{ label: `${moveNo(start.length + k)}${next.san}`, text: said }] : []), ...(note ? [{ label: 'Note', text: note }] : [])]);
+      setTheirs([...(said ? [{ label: `${moveNo(start.length + k)}${next.san}`, text: said }] : []), ...(note ? [{ label: t('tr.note'), text: note }] : [])]);
     }, k === 0 ? 700 : 450);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [line, k]);
 
@@ -155,15 +157,7 @@ export function PracticeSession({ rep, start, onExit }: { rep: Repertoire; start
     setShown(m.to);
     setBusy(true);
     setMessage(
-      other ? (
-        <>
-          Also yours — this line goes on with <b>{next.san}</b>.
-        </>
-      ) : (
-        <>
-          Your repertoire plays <b>{next.san}</b> here.
-        </>
-      ),
+      rich(other ? 'pl.alsoYours' : 'pl.repPlays', { san: next.san }),
     );
     later(() => {
       setShown(pos);
@@ -181,10 +175,10 @@ export function PracticeSession({ rep, start, onExit }: { rep: Repertoire; start
 
   const header = (
     <div className="row">
-      <h2>Practice lines</h2>
+      <h2>{t('pl.title')}</h2>
       <span className="spacer" />
-      <span className="badge mine">{stats.good} right</span>
-      <span className="badge gap">{stats.bad} wrong</span>
+      <span className="badge mine">{t('tr.right', { n: stats.good })}</span>
+      <span className="badge gap">{t('tr.wrong', { n: stats.bad })}</span>
     </div>
   );
 
@@ -196,11 +190,9 @@ export function PracticeSession({ rep, start, onExit }: { rep: Repertoire; start
   if (lines && index >= lines.length) {
     return (
       <div style={{ maxWidth: 560, margin: '40px auto' }} className="card card-pad stack">
-        <h2>{lines.length ? `All ${lines.length} lines played ✓` : 'No lines here'}</h2>
+        <h2>{lines.length ? t('pl.allPlayed', { n: lines.length }) : t('pl.none')}</h2>
         {lines.length > 0 && (
-          <div className="muted">
-            {stats.good} right, {stats.bad} wrong. Practice does not change your training schedule.
-          </div>
+          <div className="muted">{t('pl.result', { good: stats.good, bad: stats.bad })}</div>
         )}
         <div className="row">
           {lines.length > 0 && (
@@ -211,11 +203,11 @@ export function PracticeSession({ rep, start, onExit }: { rep: Repertoire; start
                 goTo(0);
               }}
             >
-              Again
+              {t('pl.again')}
             </button>
           )}
           <button className="btn" onClick={onExit}>
-            Back
+            {t('tr.back')}
           </button>
         </div>
       </div>
@@ -242,38 +234,37 @@ export function PracticeSession({ rep, start, onExit }: { rep: Repertoire; start
           <div className="small muted">
             {lines ? (
               <>
-                Line {index + 1} of {lines.length}
-                {attempt > 1 && <> · try {attempt}</>}
-                {line?.known && <> · about {pct(line.reach)} of your games{start.length ? ' from here' : ''}</>}
+                {t('pl.lineOf', { i: index + 1, n: lines.length })}
+                {attempt > 1 && t('pl.try', { n: attempt })}
+                {line?.known && t(start.length ? 'pl.aboutHere' : 'pl.about', { pct: pct(line.reach) })}
               </>
             ) : (
-              'Finding the lines…'
+              t('pl.finding')
             )}
           </div>
           <div className="progress">
             <div style={{ width: `${lines?.length ? (index / lines.length) * 100 : 0}%` }} />
           </div>
-          <div className="small muted train-context">{tailOf(sans) || 'Starting position'}</div>
+          <div className="small muted train-context">{tailOf(sans) || t('tr.start')}</div>
           <OpeningLabel keys={(lineFromSans(sans) ?? []).map((m) => m.to)} reserve />
-          <div className="feedback info">{message ?? (!line ? '…' : next && isMine(rep, pos) ? 'Your move.' : 'Opponent…')}</div>
+          <div className="feedback info">{message ?? (!line ? '…' : next && isMine(rep, pos) ? t('tr.yourMove') : t('pl.opponent'))}</div>
           <div className="row">
             <button className="btn" onClick={() => goTo(index)} disabled={!line}>
-              Restart line
+              {t('pl.restart')}
             </button>
-            <button className="btn" onClick={() => goTo(index + 1)} disabled={!line} title="Skip to the next line (N)">
-              Next line
+            <button className="btn" onClick={() => goTo(index + 1)} disabled={!line} title={t('pl.nextTitle')}>
+              {t('pl.next')}
             </button>
             <span className="spacer" />
             <button className="btn ghost" onClick={onExit}>
-              Stop
+              {t('tr.stop')}
             </button>
           </div>
           <PositionLinks line={lineFromSans(sans) ?? []} positionKey={pos} orientation={rep.side} />
           <AuthorText words={[...mine, ...theirs]} />
           <div className="small faint">
-            Every line to its end{rep.trainDepth ? `, also past move ${rep.trainDepth}` : ''}, the ones you meet most first. A line with a
-            mistake comes again until you play it without one (or press Next line). Practice leaves your training schedule alone.
-            {unknown && ' Where nothing is known about a position, its replies count as equally often.'}
+            {rep.trainDepth ? t('pl.helpDepth', { depth: rep.trainDepth }) : t('pl.help')}
+            {unknown && t('pl.unknown')}
           </div>
         </div>
       </div>

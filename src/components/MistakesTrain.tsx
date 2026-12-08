@@ -17,9 +17,7 @@ import { Icon } from './Icon';
 import { SavedNote, saveMessage } from './SaveIndicator';
 import { PositionLinks, useFlash } from './TrainView';
 import { ThemeChips } from './ThemeChips';
-
-
-const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+import { t, useLang } from '../lib/i18n';
 
 function useMyMistakes(): MistakeCard[] {
   const all = useApp((s) => s.data.mistakes);
@@ -29,6 +27,7 @@ function useMyMistakes(): MistakeCard[] {
 
 /** Today's session, one repertoire, or the mistakes deck. */
 export function DeckTabs() {
+  useLang();
   const rep = useApp(activeRep);
   const deck = useApp((s) => s.trainDeck);
   const setTrainDeck = useApp((s) => s.setTrainDeck);
@@ -39,19 +38,20 @@ export function DeckTabs() {
   return (
     <div className="deck-tabs" role="tablist">
       <button role="tab" aria-selected={current === 'today'} className={current === 'today' ? 'on' : ''} onClick={() => setTrainDeck('today')}>
-        Today {today > 0 && <span className="badge due">{today}</span>}
+        {t('td.today')} {today > 0 && <span className="badge due">{today}</span>}
       </button>
       <button role="tab" aria-selected={current === 'repertoire'} className={current === 'repertoire' ? 'on' : ''} disabled={!rep} onClick={() => setTrainDeck('repertoire')}>
-        {rep ? `${rep.side === 'white' ? '♔' : '♚'} ${rep.name}` : 'Repertoire'}
+        {rep ? `${rep.side === 'white' ? '♔' : '♚'} ${rep.name}` : t('td.repertoire')}
       </button>
       <button role="tab" aria-selected={current === 'mistakes'} className={current === 'mistakes' ? 'on' : ''} onClick={() => setTrainDeck('mistakes')}>
-        My mistakes {due > 0 && <span className="badge due">{due}</span>}
+        {t('mt.myMistakes')} {due > 0 && <span className="badge due">{due}</span>}
       </button>
     </div>
   );
 }
 
 export function MistakesTrain() {
+  useLang();
   const cards = useMyMistakes();
   const setView = useApp((s) => s.setView);
   const [session, setSession] = useState<MistakeCard[] | null>(null);
@@ -65,13 +65,13 @@ export function MistakesTrain() {
     <div style={{ maxWidth: 760, margin: '0 auto' }} className="stack">
       <DeckTabs />
       <div className="card card-pad stack">
-        <h2>Train: my mistakes</h2>
+        <h2>{t('mt.title')}</h2>
         {cards.length === 0 ? (
           <div className="empty stack" style={{ gap: 10 }}>
-            <div>No cards yet. Add the games you played in the Games tab; after the analysis you choose which mistakes to train here.</div>
+            <div>{t('mt.empty')}</div>
             <div>
               <button className="btn primary" onClick={() => setView('games')}>
-                <Icon name="games" size={16} /> Go to Games
+                <Icon name="games" size={16} /> {t('mt.goGames')}
               </button>
             </div>
           </div>
@@ -80,32 +80,32 @@ export function MistakesTrain() {
             <div className="stat-row">
               <div className="stat">
                 <b style={{ color: 'var(--due)' }}>{c.due}</b>
-                <span>due</span>
+                <span>{t('tr.due')}</span>
               </div>
               <div className="stat">
                 <b style={{ color: 'var(--accent)' }}>{c.fresh}</b>
-                <span>new</span>
+                <span>{t('tr.new')}</span>
               </div>
               <div className="stat">
                 <b>{c.learned}</b>
-                <span>learned</span>
+                <span>{t('tr.learned')}</span>
               </div>
             </div>
-            {!c.due && c.fresh > 0 && <div className="help">Nothing to review right now. Learn new cards to start on the {c.fresh} waiting.</div>}
+            {!c.due && c.fresh > 0 && <div className="help">{t('mt.nothingDue', { n: c.fresh })}</div>}
             <div className="row wrap">
               <button className="btn primary" disabled={!c.due} onClick={() => setSession(mistakeQueue(cards, 0))}>
-                <Icon name="train" size={16} /> Review ({c.due})
+                <Icon name="train" size={16} /> {t('tr.review', { n: c.due })}
               </button>
               <button
                 className="btn"
                 disabled={!c.fresh}
                 onClick={() => setSession(mistakeQueue(cards, Infinity).filter((m) => m.card.state === State.New))}
-                title="New cards, the most important first, as long as you like: what you stop before stays new"
+                title={t('mt.learnNewTitle')}
               >
-                <Icon name="plus" size={16} /> Learn new ({c.fresh})
+                <Icon name="plus" size={16} /> {t('mt.learnNew', { n: c.fresh })}
               </button>
-              <button className="btn" onClick={() => setSession(shuffle(cards))} title="All your mistake cards, due or not">
-                <Icon name="target" size={16} /> Drill all ({cards.length})
+              <button className="btn" onClick={() => setSession(shuffle(cards))} title={t('mt.drillTitle')}>
+                <Icon name="target" size={16} /> {t('mt.drill', { n: cards.length })}
               </button>
             </div>
           </>
@@ -113,65 +113,59 @@ export function MistakesTrain() {
       </div>
       {themes.length > 0 && (
         <div className="card card-pad stack" style={{ gap: 8 }}>
-          <h3>What keeps coming back</h3>
+          <h3>{t('mt.comingBack')}</h3>
           <div className="theme-counts">
-            {themes.map(([t, n]) => (
-              <span key={t} className="theme-chip" title={THEME_ADVICE[t]}>
-                {THEME_NAMES[t]} <b className="num">×{n}</b>
+            {themes.map(([th, n]) => (
+              <span key={th} className="theme-chip" title={THEME_ADVICE[th]}>
+                {THEME_NAMES[th]} <b className="num">×{n}</b>
               </span>
             ))}
           </div>
-          <div className="help">
-            {THEME_NAMES[themes[0][0]]} is the kind of mistake in most of your cards. {THEME_ADVICE[themes[0][0]]} Sessions put
-            opening mistakes first (they come back move for move), then the kinds you make most.
-          </div>
+          <div className="help">{t('mt.mostCommon', { theme: THEME_NAMES[themes[0][0]], advice: THEME_ADVICE[themes[0][0]] })}</div>
         </div>
       )}
       {cards.length > 0 && (
         <div className="card card-pad stack">
           <div className="row wrap">
-            <h3>Your cards</h3>
+            <h3>{t('mt.yourCards')}</h3>
             <span className="spacer" />
             <button
               className="btn sm ghost"
-              title="All cards as one PGN file: one chapter per card, for a Lichess study (Study → Add chapter → PGN; up to 64 per study) or any chess program"
+              title={t('mt.pgnTitle')}
               onClick={() => downloadText(`my-mistakes-${new Date().toISOString().slice(0, 10)}.pgn`, mistakesToPgn(cards), 'application/x-chess-pgn')}
             >
               <Icon name="download" size={14} /> PGN
             </button>
             <button
               className="btn sm ghost"
-              title="Copy all cards as PGN, to paste into a Lichess study"
+              title={t('mt.copyTitle')}
               onClick={() =>
                 navigator.clipboard?.writeText(mistakesToPgn(cards)).then(
-                  () => useApp.getState().showToast(`${plural(cards.length, 'card')} copied as PGN`),
-                  () => useApp.getState().showToast('Could not copy'),
+                  () => useApp.getState().showToast(t('mt.copied', { n: cards.length })),
+                  () => useApp.getState().showToast(t('mt.copyFailed')),
                 )
               }
             >
-              <Icon name="copy" size={14} /> Copy
+              <Icon name="copy" size={14} /> {t('mt.copy')}
             </button>
             <button className="btn sm ghost" onClick={() => setShowAll((x) => !x)}>
-              {showAll ? 'Hide' : `Show all ${cards.length}`}
+              {showAll ? t('mt.hide') : t('mt.showAll', { n: cards.length })}
             </button>
           </div>
           {showAll && <CardList cards={cards} />}
         </div>
       )}
       <div className="card card-pad help stack" style={{ gap: 6 }}>
-        <b style={{ color: 'var(--text)' }}>How it works</b>
-        <div>
-          Each card is a position from one of your games where you went wrong. You get the position, with the move you played; find a
-          better one. Any move the engine rates as good counts. Like the repertoire, the cards come back on the FSRS schedule: soon
-          when you miss them, later and later when you find them.
-        </div>
-        <div>After a card you can play the position out against Maia, to see whether you can also win from there.</div>
+        <b style={{ color: 'var(--text)' }}>{t('mt.howTitle')}</b>
+        <div>{t('mt.how1')}</div>
+        <div>{t('mt.how2')}</div>
       </div>
     </div>
   );
 }
 
 function CardList({ cards }: { cards: MistakeCard[] }) {
+  useLang();
   const { deleteMistakes, restoreMistakes, showToast, openGame } = useApp.getState();
   const now = Date.now();
   return (
@@ -192,16 +186,16 @@ function CardList({ cards }: { cards: MistakeCard[] }) {
               </span>
             </span>
             <span className="spacer" />
-            <span className="small faint">{c.card.reps === 0 ? 'new' : c.card.due <= now ? 'due' : `in ${formatInterval(c.card.due - now)}`}</span>
-            <button className="btn sm icon ghost" title="Open the game" onClick={() => openGame(c.games[0]?.id ?? null)}>
+            <span className="small faint">{c.card.reps === 0 ? t('mt.newWord') : c.card.due <= now ? t('mt.dueWord') : t('mt.inInterval', { interval: formatInterval(c.card.due - now) })}</span>
+            <button className="btn sm icon ghost" title={t('mt.openGame')} onClick={() => openGame(c.games[0]?.id ?? null)}>
               <Icon name="games" size={14} />
             </button>
             <button
               className="btn sm icon ghost danger"
-              title="Delete this card"
+              title={t('mt.deleteCard')}
               onClick={() => {
                 deleteMistakes([c.id]);
-                showToast('Card deleted', { label: 'Undo', run: () => restoreMistakes([c]) });
+                showToast(t('mt.deleted'), { label: t('tr.undo'), run: () => restoreMistakes([c]) });
               }}
             >
               <Icon name="trash" size={14} />
@@ -216,6 +210,7 @@ function CardList({ cards }: { cards: MistakeCard[] }) {
  *  out instead of showing its own summary. */
 export function MistakeSession({ initial, onExit, onDone }: { initial: MistakeCard[]; onExit: () => void; onDone?: (score: { good: number; bad: number }) => void }) {
   useScrollToTop();
+  useLang();
   const gradeMistake = useApp((s) => s.gradeMistake);
   const playFrom = useApp((s) => s.playFrom);
   const showToast = useApp((s) => s.showToast);
@@ -451,28 +446,28 @@ export function MistakeSession({ initial, onExit, onDone }: { initial: MistakeCa
     const start = [...path];
     const best = playSan(card.key, card.best[0]);
     if (best) start.push(best);
-    playFrom(start, { color: card.side, label: `your mistake card ${moveNo(card.line.length)}${card.played} → ${card.best[0]}`, level: card.rating });
+    playFrom(start, { color: card.side, label: t('mt.playLabel', { card: `${moveNo(card.line.length)}${card.played} → ${card.best[0]}` }), level: card.rating });
   };
 
   if (phase === 'done' || !card) {
     if (onDone) return null;
     return (
       <div style={{ maxWidth: 560, margin: '40px auto' }} className="card card-pad stack">
-        <h2>Session complete 🎉</h2>
+        <h2>{t('tr.sessionDone')}</h2>
         <div className="stat-row">
           <div className="stat">
             <b style={{ color: 'var(--mine)' }}>{score.good}</b>
-            <span>found</span>
+            <span>{t('mt.found')}</span>
           </div>
           <div className="stat">
             <b style={{ color: 'var(--gap)' }}>{score.bad}</b>
-            <span>missed (coming back soon)</span>
+            <span>{t('mt.missedSoon')}</span>
           </div>
         </div>
         {saved && <SavedNote state={saved} />}
         <div className="row">
           <button className="btn primary" onClick={onExit}>
-            Back
+            {t('tr.back')}
           </button>
         </div>
       </div>
@@ -498,88 +493,67 @@ export function MistakeSession({ initial, onExit, onDone }: { initial: MistakeCa
         <div className="card card-pad stack">
           <div className="row">
             <span className="big-count">{queue.length - index}</span>
-            <span className="muted">to go</span>
+            <span className="muted">{t('tr.toGo')}</span>
             <span className="spacer" />
-            <span className="badge mine">{score.good} found</span>
-            <span className="badge gap">{score.bad} missed</span>
+            <span className="badge mine">{t('mt.foundN', { n: score.good })}</span>
+            <span className="badge gap">{t('mt.missedN', { n: score.bad })}</span>
           </div>
           <div className="progress">
             <div style={{ width: `${(index / Math.max(1, queue.length)) * 100}%` }} />
           </div>
           <div className="small muted train-context">
-            {card.games[0]?.label}
-            {card.games.length > 1 ? ` and ${plural(card.games.length - 1, 'other game')}` : ''}
+            {card.games.length > 1 ? t('mt.otherGames', { label: card.games[0]?.label ?? '', n: card.games.length - 1 }) : card.games[0]?.label}
           </div>
           <div className={`feedback ${phase === 'good' ? 'good' : phase === 'wrong' ? 'bad' : 'info'}`}>
-            {phase === 'threat' ? (
-              <>
-                You played {no}
-                {card.played} here. First: what was your opponent threatening? Play their move.
-              </>
-            ) : phase === 'intro' && threatOk !== null ? (
-              threatOk ? (
-                <>Yes: {card.threat![0]} was the threat. Now find a move that deals with it.</>
-              ) : (
-                <>
-                  Not quite: the threat was {card.threat![0]} (red arrow). Now find a move that deals with it.
-                </>
-              )
-            ) : phase === 'checking' ? (
-              <>Checking {tried} with the engine…</>
-            ) : phase === 'good' ? (
-              <>
-                {tried}!{' '}
-                {tried === card.best[0]
-                  ? 'That is the move.'
-                  : goodToo
-                    ? `The engine rates it about as strong as ${card.best[0]}.`
-                    : `Good too (the engine’s first choice is ${card.best[0]}).`}
-              </>
-            ) : phase === 'revealed' ? (
-              <>
-                The move was {no}
-                {card.best[0]}.
-              </>
-            ) : phase === 'wrong' ? (
-              tried === card.played ? (
-                <>That is what you played in the game. Look for something better.</>
-              ) : (
-                <>{tried} is not good enough. Try again.</>
-              )
-            ) : item.retry ? (
-              <>Once more: what is better than {card.played}?</>
-            ) : threatOk !== null ? (
-              <>Now find a move that deals with {card.threat![0]}.</>
-            ) : (
-              <>
-                You played {no}
-                {card.played} here. Find a better move.
-              </>
-            )}
+            {phase === 'threat'
+              ? t('mt.threatQ', { move: `${no}${card.played}` })
+              : phase === 'intro' && threatOk !== null
+                ? t(threatOk ? 'mt.threatYes' : 'mt.threatNo', { threat: card.threat![0] })
+                : phase === 'checking'
+                  ? t('mt.checking', { move: tried ?? '' })
+                  : phase === 'good'
+                    ? `${tried}! ${
+                        tried === card.best[0]
+                          ? t('mt.thatIs')
+                          : goodToo
+                            ? t('mt.asStrong', { best: card.best[0] })
+                            : t('mt.goodToo', { best: card.best[0] })
+                      }`
+                    : phase === 'revealed'
+                      ? t('mt.wasMove', { move: `${no}${card.best[0]}` })
+                      : phase === 'wrong'
+                        ? tried === card.played
+                          ? t('mt.sameAsGame')
+                          : t('mt.notEnough', { move: tried ?? '' })
+                        : item.retry
+                          ? t('mt.onceMore', { move: card.played })
+                          : threatOk !== null
+                            ? t('mt.dealWith', { threat: card.threat![0] })
+                            : t('mt.findBetter', { move: `${no}${card.played}` })}
           </div>
           <div className="row wrap">
             {!finished ? (
               <>
                 <button className="btn" onClick={hint} disabled={hinted || phase !== 'await'}>
-                  <Icon name="hint" size={16} /> Hint
+                  <Icon name="hint" size={16} /> {t('tr.hint')}
                 </button>
                 <button className="btn" onClick={reveal} disabled={phase === 'intro' || phase === 'checking'}>
-                  {phase === 'threat' ? 'Show the threat' : 'Show the move'}
+                  {t(phase === 'threat' ? 'mt.showThreat' : 'mt.showMove')}
                 </button>
               </>
             ) : (
               <>
                 <button className="btn primary" onClick={() => setIndex((i) => i + 1)} autoFocus>
-                  Next <Icon name="next" size={16} />
+                  {t('mt.next')} <Icon name="next" size={16} />
                 </button>
-                <button className="btn" onClick={playOut} title="Leaves the session (your progress is saved)">
-                  <Icon name="play" size={16} /> Play it out vs Maia
+                <button className="btn" onClick={playOut} title={t('mt.playOutTitle')}>
+                  <Icon name="play" size={16} /> {t('mt.playOut')}
                 </button>
               </>
             )}
             <span className="spacer" />
             <button className="btn ghost" onClick={stop}>
-              Stop
+              {t('tr.stop')}
             </button>
           </div>
           <PositionLinks line={path} positionKey={card.key} orientation={card.side} build={hasRep} />
@@ -587,20 +561,18 @@ export function MistakeSession({ initial, onExit, onDone }: { initial: MistakeCa
           {finished && (
             <div className="stack" style={{ gap: 4 }}>
               <ThemeChips themes={cardThemes(card)} />
-              {explainCard(card).map((t, i) => (
+              {explainCard(card).map((line, i) => (
                 <div key={i} className="small">
-                  {t}
+                  {line}
                 </div>
               ))}
-              <div className="small muted">
-                Engine line: {no} {card.answer.join(' ')} ({formatEval(card.bestEval)})
-              </div>
+              <div className="small muted">{t('mt.engineLine', { line: `${no} ${card.answer.join(' ')}`, eval: formatEval(card.bestEval) })}</div>
             </div>
           )}
         </div>
         <div className="help">
-          A hint (which piece) counts as “hard”, a wrong move or “show the move” as “again”. Missed cards come back at the end of the session.
-          <span className="desktop-only"> Keys: Space next, H hint.</span>
+          {t('mt.help')}
+          <span className="desktop-only">{t('mt.keys')}</span>
         </div>
       </div>
     </div>
