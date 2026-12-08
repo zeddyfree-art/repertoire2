@@ -1,4 +1,5 @@
 import { Icon } from './Icon';
+import { rich, t, useLang } from '../lib/i18n';
 import type { RunSpec } from './SetRunner';
 import { useApp } from '../lib/store';
 import { CALC_OFFSET, LADDER_PASS, LADDER_WINDOW, MATE_LADDER, MAX_GHOST_DEPTH } from '../lib/tactics/curriculum';
@@ -8,14 +9,15 @@ import { addMisses, climb, ladderPush, ladderScore, MAX_MATE_RUNG, pickGhostDept
 const SESSION = 10;
 
 export function CalculationTab({ progress, onRun }: { progress: TacticsProgress; onRun: (spec: RunSpec) => void }) {
+  useLang();
   const update = useApp((s) => s.updateTactics);
   const calc = progress.calc;
 
   const runMate = (rung: number) => {
     const r = MATE_LADDER[rung];
     onRun({
-      title: `${r.title}, board still`,
-      subtitle: 'Mate ladder',
+      title: t('ca.still', { title: r.title }),
+      subtitle: t('ca.ladder'),
       frozen: true,
       build: () => pickPuzzles({ theme: r.theme, rating: progress.rating + CALC_OFFSET, count: SESSION, spread: 250 }),
       onResult: (res) =>
@@ -27,7 +29,7 @@ export function CalculationTab({ progress, onRun }: { progress: TacticsProgress;
             calc: { ...p!.calc, mate: { ...p!.calc.mate, [r.theme]: results }, mateRung: climb(p!.calc.mateRung, rung, results, MAX_MATE_RUNG) },
           };
         }),
-      onComplete: () => [`The next rung opens at ${LADDER_PASS} of your last ${LADDER_WINDOW} at the first try.`],
+      onComplete: () => [t('ca.nextRung', { pass: LADDER_PASS, win: LADDER_WINDOW })],
     });
   };
 
@@ -35,8 +37,8 @@ export function CalculationTab({ progress, onRun }: { progress: TacticsProgress;
     const level = calc.ghostDepth;
     const depths = new Map<string, number>();
     onRun({
-      title: `Ghost puzzles · depth ${level}`,
-      subtitle: 'Visualisation',
+      title: t('ca.ghostTitle', { n: level }),
+      subtitle: t('ca.visual'),
       frozen: true,
       ghostDepth: (p) => {
         if (!depths.has(p.id)) depths.set(p.id, pickGhostDepth(level));
@@ -52,7 +54,7 @@ export function CalculationTab({ progress, onRun }: { progress: TacticsProgress;
             calc: { ...p!.calc, ghost: { ...p!.calc.ghost, [d]: results }, ghostDepth: climb(p!.calc.ghostDepth, d, results, MAX_GHOST_DEPTH) },
           };
         }),
-      onComplete: () => [`Depth ${Math.min(MAX_GHOST_DEPTH, level + 1)} opens at ${LADDER_PASS} of your last ${LADDER_WINDOW} at depth ${level}. Most puzzles come at your depth, some one easier or harder.`],
+      onComplete: () => [t('ca.depthOpens', { next: Math.min(MAX_GHOST_DEPTH, level + 1), pass: LADDER_PASS, win: LADDER_WINDOW, n: level })],
     });
   };
 
@@ -61,20 +63,17 @@ export function CalculationTab({ progress, onRun }: { progress: TacticsProgress;
   return (
     <div className="stack" style={{ gap: 22 }}>
       <section className="card card-pad stack">
-        <div className="studio-overline">WHY</div>
+        <div className="studio-overline">{t('ca.why')}</div>
         <div className="small" style={{ lineHeight: 1.55 }}>
-          Knowing a pattern is not enough if you cannot see it three moves ahead. Here the board <b>does not move</b>: you hold the position in your
-          head. Click a piece and then its square, as on a normal board — but on the board you picture. The mate ladder trains calculating a forcing
-          line to the end; ghost puzzles train keeping track of moves you do not see. Puzzles come about {Math.abs(CALC_OFFSET)} below your tactics rating
-          ({progress.rating + CALC_OFFSET}); they do not change it.
+          {rich('ca.whyText', { off: Math.abs(CALC_OFFSET), r: progress.rating + CALC_OFFSET })}
         </div>
       </section>
 
       <section className="stack" style={{ gap: 12 }}>
         <div className="studio-section-heading">
           <div>
-            <h2>Mate ladder</h2>
-            <span>Find the whole mate with a board that stays still. Every reply shows as an arrow and in the move list.</span>
+            <h2>{t('ca.ladder')}</h2>
+            <span>{t('ca.ladderHelp')}</span>
           </div>
         </div>
         <div className="eg-sections">
@@ -89,7 +88,7 @@ export function CalculationTab({ progress, onRun }: { progress: TacticsProgress;
                 </div>
                 <LadderBar results={calc.mate[r.theme]} />
                 <div className="row">
-                  <span className="small muted">{open ? `${LADDER_PASS} of the last ${LADDER_WINDOW} opens the next` : `Opens after ${MATE_LADDER[i - 1].title}`}</span>
+                  <span className="small muted">{open ? t('ca.opensNext', { pass: LADDER_PASS, win: LADDER_WINDOW }) : t('ca.opensAfter', { title: MATE_LADDER[i - 1].title })}</span>
                   <span className="spacer" />
                   <button className={`btn sm ${i === calc.mateRung ? 'primary' : ''}`} disabled={!open} onClick={() => runMate(i)}>
                     <Icon name="play" size={13} /> {SESSION}
@@ -104,8 +103,8 @@ export function CalculationTab({ progress, onRun }: { progress: TacticsProgress;
       <section className="stack" style={{ gap: 12 }}>
         <div className="studio-section-heading">
           <div>
-            <h2>Ghost puzzles</h2>
-            <span>The board stops a few moves before the puzzle. The last moves play as arrows only; then find the best move in the position as it is now.</span>
+            <h2>{t('ca.ghost')}</h2>
+            <span>{t('ca.ghostHelp')}</span>
           </div>
         </div>
         <div className="card card-pad stack">
@@ -113,26 +112,26 @@ export function CalculationTab({ progress, onRun }: { progress: TacticsProgress;
             <div className="eg-score">
               <b>{calc.ghostDepth}</b>
               <span className="muted">
-                ghost {calc.ghostDepth === 1 ? 'move' : 'moves'} · up to {MAX_GHOST_DEPTH}
+                {t('ca.ghostMoves', { n: calc.ghostDepth, max: MAX_GHOST_DEPTH })}
               </span>
             </div>
             <span className="spacer" />
             <button className="btn primary" onClick={runGhost}>
-              <Icon name="play" size={14} /> Train {SESSION}
+              <Icon name="play" size={14} /> {t('ca.train', { n: SESSION })}
             </button>
           </div>
           <div className="tc-depths">
             {Array.from({ length: MAX_GHOST_DEPTH }, (_, i) => i + 1).map((d) => {
               const sc = ladderScore(calc.ghost[d]);
               return (
-                <span key={d} className={`tc-depth ${d < calc.ghostDepth || sc.passed ? 'passed' : d === calc.ghostDepth ? 'current' : ''}`} title={`Depth ${d}: ${sc.solved}/${sc.played}`}>
+                <span key={d} className={`tc-depth ${d < calc.ghostDepth || sc.passed ? 'passed' : d === calc.ghostDepth ? 'current' : ''}`} title={t('ca.depthTitle', { d, a: sc.solved, b: sc.played })}>
                   {d}
                 </span>
               );
             })}
           </div>
           <div className="small muted">
-            At depth {calc.ghostDepth}: {ghostScore.solved} of the last {ghostScore.played}. {LADDER_PASS} of {LADDER_WINDOW} opens the next depth.
+            {t('ca.atDepth', { d: calc.ghostDepth, a: ghostScore.solved, b: ghostScore.played, pass: LADDER_PASS, win: LADDER_WINDOW })}
           </div>
         </div>
       </section>

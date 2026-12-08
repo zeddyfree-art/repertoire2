@@ -14,8 +14,9 @@ import { tree } from './messages/tree';
 import { play } from './messages/play';
 import { games } from './messages/games';
 import { check } from './messages/check';
+import { skills } from './messages/skills';
 
-const parts: Record<string, Record<string, Entry>> = { core, train, home, settings, legacy, build, nags, explorer, tree, play, games, check };
+const parts: Record<string, Record<string, Entry>> = { core, train, home, settings, legacy, build, nags, explorer, tree, play, games, check, skills };
 
 /** The placeholders and marks of a text, to compare languages. */
 const shape = (s: string) => ({
