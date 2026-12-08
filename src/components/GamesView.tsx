@@ -10,6 +10,7 @@ import { cardFromMoment, mistakeId } from '../lib/mistakes';
 import { activeProfile, useApp } from '../lib/store';
 import { keepAwakeWanted, setKeepAwake, wakeLockSupported } from '../lib/wakeLock';
 import { Dialog } from './Dialog';
+import { t, useLang } from '../lib/i18n';
 import { GameReview } from './GameReview';
 import { Icon } from './Icon';
 import { fetchNewLichessGames, hasFetchedBefore, ImportGamesDialog } from './ImportGamesDialog';
@@ -19,9 +20,9 @@ import { RatingDiff } from './RatingDiff';
 import { themesOf } from '../lib/themes';
 import { ThemeChips } from './ThemeChips';
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
 export function GamesView() {
+  useLang();
   const openId = useApp((s) => s.openGameId);
   const game = useGames((s) => (openId ? s.data.games.find((g) => g.id === openId) : undefined));
   if (openId && game) return <GameReview key={game.id} game={game} />;
@@ -67,10 +68,10 @@ function GamesList() {
   const [limit, setLimit] = useState(60);
   const [tab, setTabState] = useState<'games' | 'insights'>(() => (localStorage.getItem('repertoire2-games-tab') === 'insights' ? 'insights' : 'games'));
   const [fetching, setFetching] = useState(false);
-  const setTab = (t: 'games' | 'insights') => {
-    setTabState(t);
+  const setTab = (next: 'games' | 'insights') => {
+    setTabState(next);
     try {
-      localStorage.setItem('repertoire2-games-tab', t);
+      localStorage.setItem('repertoire2-games-tab', next);
     } catch {
       /* ignore */
     }
@@ -81,7 +82,7 @@ function GamesList() {
     try {
       const r = await fetchNewLichessGames(profile);
       if (!r) setImporting(true);
-      else showToast(r.added ? `${plural(r.added, 'new game')} from Lichess. Analysing…` : 'No new games on Lichess.');
+      else showToast(r.added ? t('gv.newFromLichess', { n: r.added }) : t('gv.noNew'));
     } catch (e) {
       showToast((e as Error).message);
     } finally {
@@ -100,47 +101,44 @@ function GamesList() {
     <div className="stack studio-games-layout">
       <div className="card card-pad stack studio-games-library">
         <div className="row wrap">
-          <h2>Game library</h2>
+          <h2>{t('gv.library')}</h2>
           <span className="muted">{profile.name}</span>
           <span className="spacer" />
           {profile.lichess && hasFetchedBefore(profile.id) && (
-            <button className="btn" disabled={fetching} onClick={fetchNew} title={`New games of ${profile.lichess} since the last fetch`}>
-              <Icon name="refresh" size={16} /> {fetching ? 'Fetching…' : 'Fetch new'}
+            <button className="btn" disabled={fetching} onClick={fetchNew} title={t('gv.fetchTitle', { name: profile.lichess })}>
+              <Icon name="refresh" size={16} /> {fetching ? t('gv.fetching') : t('gv.fetchNew')}
             </button>
           )}
           <button className="btn primary" onClick={() => setImporting(true)}>
-            <Icon name="download" size={16} /> Add games
+            <Icon name="download" size={16} /> {t('gv.addGames')}
           </button>
         </div>
         {games.length > 0 && (
-          <div className="studio-games-kpis" aria-label="Your game statistics">
-            <div><span>IMPORTED GAMES</span><strong>{games.length}</strong></div>
-            <div><span>ANALYSED</span><strong>{games.filter((g) => !!g.analysis && !needsAnalysis(g)).length}</strong></div>
-            <div><span>READY TO ANALYSE</span><strong>{waiting}</strong></div>
-            <div><span>TRAINABLE MOMENTS</span><strong>{suggestions.length}</strong></div>
+          <div className="studio-games-kpis" aria-label={t('gv.stats')}>
+            <div><span>{t('gv.kImported')}</span><strong>{games.length}</strong></div>
+            <div><span>{t('gv.kAnalysed')}</span><strong>{games.filter((g) => !!g.analysis && !needsAnalysis(g)).length}</strong></div>
+            <div><span>{t('gv.kReady')}</span><strong>{waiting}</strong></div>
+            <div><span>{t('gv.kMoments')}</span><strong>{suggestions.length}</strong></div>
           </div>
         )}
         {games.length > 0 && (
           <div className="deck-tabs view-tabs" role="tablist">
             <button role="tab" aria-selected={tab === 'games'} className={tab === 'games' ? 'on' : ''} onClick={() => setTab('games')}>
-              Games <span className="faint">{games.length}</span>
+              {t('gv.tabGames')} <span className="faint">{games.length}</span>
             </button>
             <button role="tab" aria-selected={tab === 'insights'} className={tab === 'insights' ? 'on' : ''} onClick={() => setTab('insights')}>
-              Insights
+              {t('gv.tabInsights')}
             </button>
           </div>
         )}
 
         {games.length === 0 ? (
           <div className="empty stack" style={{ gap: 10 }}>
-            <div>
-              Bring in the games you played, from Lichess or a PGN file. Each game is analysed on this device: where it went wrong
-              (opening, middlegame, endgame), blunders and missed chances, and which mistakes are worth learning at your level.
-            </div>
-            <div>The mistakes you choose become cards in Train → My mistakes: “you played this, what is better?”</div>
+            <div>{t('gv.empty1')}</div>
+            <div>{t('gv.empty2')}</div>
             <div>
               <button className="btn primary" onClick={() => setImporting(true)}>
-                <Icon name="download" size={16} /> Add your first games
+                <Icon name="download" size={16} /> {t('gv.addFirst')}
               </button>
             </div>
           </div>
@@ -152,7 +150,7 @@ function GamesList() {
             {tab === 'games' && speeds.length > 1 && (
               <div className="filter-row">
                 <button type="button" aria-pressed={speed === null} className={`chip ${speed === null ? 'on' : ''}`} onClick={() => setSpeed(null)}>
-                  All ({games.length})
+                  {t('gv.allN', { n: games.length })}
                 </button>
                 {speeds.map((s) => (
                   <button type="button" key={s} aria-pressed={speed === s} className={`chip ${speed === s ? 'on' : ''}`} onClick={() => setSpeed(s)}>
@@ -170,7 +168,7 @@ function GamesList() {
             )}
             {tab === 'games' && shown.length > limit && (
               <button className="btn ghost" onClick={() => setLimit((l) => l + 100)}>
-                Show more ({shown.length - limit})
+                {t('gv.more', { n: shown.length - limit })}
               </button>
             )}
           </>
@@ -188,9 +186,9 @@ function GamesList() {
 /** Why these Lichess games have no clock times: fetched before the app kept them, or added from a PGN file without them. */
 function clockReason(games: readonly PlayedGame[]): string {
   const fromFile = games.filter((g) => g.source === 'pgn').length;
-  if (!fromFile) return 'fetched before the app kept them';
-  if (fromFile === games.length) return games.length === 1 ? 'it came from a PGN file without them' : 'they came from a PGN file without them';
-  return 'fetched before the app kept them, or from a PGN file without them';
+  if (!fromFile) return t('gv.reasonFetched');
+  if (fromFile === games.length) return games.length === 1 ? t('gv.reasonFile1') : t('gv.reasonFileN');
+  return t('gv.reasonBoth');
 }
 
 /** Lichess games without clock times (fetched before the app kept them, or from a PGN file without them): fetch them
@@ -212,7 +210,7 @@ function ClockUpdateNotice({ games }: { games: PlayedGame[] }) {
         return old ? [toPlayedGame(f, old.profileId, old.myColor, 'lichess')] : [];
       });
       const { updated } = useGames.getState().addGames(again);
-      showToast(updated ? `Clock times added to ${plural(updated, 'game')}` : 'Lichess has no clock times for these games.');
+      showToast(updated ? t('gv.clocksAdded', { n: updated }) : t('gv.noClocks'));
     } catch (e) {
       showToast((e as Error).message);
     } finally {
@@ -223,11 +221,10 @@ function ClockUpdateNotice({ games }: { games: PlayedGame[] }) {
     <div className="notice small row wrap">
       <Icon name="refresh" size={16} />
       <span style={{ flex: 1 }}>
-        {plural(missing.length, 'Lichess game')} {missing.length === 1 ? 'has' : 'have'} no clock times yet ({clockReason(missing)}). Lichess
-        still has them: fetching {missing.length === 1 ? 'the game' : 'the games'} adds the times; the analysis stays as it is.
+        {t('gv.clockNotice', { n: missing.length, reason: clockReason(missing) })}
       </span>
       <button className="btn sm" disabled={busy} onClick={update}>
-        {busy ? `Fetching… ${count || ''}` : 'Add clock times'}
+        {busy ? t('gv.fetchingN', { n: count || '' }) : t('gv.addClocks')}
       </button>
     </div>
   );
@@ -245,23 +242,21 @@ function AnalysisNotice({ waiting, current }: { waiting: number; current?: Playe
         ) : (
           <span style={{ flex: 1 }}>
             {queue.paused
-              ? `Analysis paused · ${plural(waiting, 'game')} to go.`
+              ? t('gv.paused', { n: waiting })
               : queue.held
-                ? `Analysis waits while you play · ${plural(waiting, 'game')} to go.`
+                ? t('gv.held', { n: waiting })
                 : current
-                  ? `Analysing ${gameLabel(current)} · ${Math.round(queue.progress * 100)}% · ${plural(waiting, 'game')} to go`
-                  : `${plural(waiting, 'game')} waiting for analysis.`}
+                  ? t('gv.analysing', { game: gameLabel(current), pct: Math.round(queue.progress * 100), n: waiting })
+                  : t('gv.waiting', { n: waiting })}
           </span>
         )}
         <button className="btn sm" onClick={() => pauseQueue(!queue.paused)}>
-          {queue.paused || queue.error ? 'Resume' : 'Pause'}
+          {queue.paused || queue.error ? t('gv.resume') : t('gv.pause')}
         </button>
       </div>
       {!queue.paused && !queue.error && (
         <div className="muted">
-          It runs while the app is open: you can use the rest of the app and other tabs meanwhile. If you close the app, or a phone locks
-          its screen or switches apps, it pauses and carries on the next time you open the app. Finished games are kept; at most
-          the game in progress starts again.
+          {t('gv.runsHelp')}
         </div>
       )}
       {wakeLockSupported && queue.running && (
@@ -274,7 +269,7 @@ function AnalysisNotice({ waiting, current }: { waiting: number; current?: Playe
               setKeepAwake(e.target.checked);
             }}
           />
-          Keep the screen on until it is done
+          {t('gv.awake')}
         </label>
       )}
     </div>
@@ -292,7 +287,7 @@ export function AnalysisPill() {
     <button
       className="btn sm ghost analysis-pill"
       onClick={() => setView('games')}
-      title={queue.held ? `Game analysis waits while you play (${waiting} to go)` : `Analysing your games: ${waiting} to go`}
+      title={queue.held ? t('gv.pillHeld', { n: waiting }) : t('gv.pillRun', { n: waiting })}
     >
       <Icon name="games" size={14} />
       <span className="num">{waiting}</span>
@@ -300,12 +295,14 @@ export function AnalysisPill() {
   );
 }
 
-const RESULT_BADGE = { win: ['W', 'mine'], loss: ['L', 'gap'], draw: ['½', ''] } as const;
+const RESULT_CLASS = { win: 'mine', loss: 'gap', draw: '' } as const;
+const OUTCOME_KEY = { win: 'gv.win', loss: 'gv.loss', draw: 'gv.draw' } as const;
 
 export function GameRow({ game, analysing, rating }: { game: PlayedGame; analysing: boolean; rating?: { before: number; after: number } }) {
   const openGame = useApp((s) => s.openGame);
   const o = outcome(game);
-  const [letter, cls] = o ? RESULT_BADGE[o] : ['·', ''];
+  const cls = o ? RESULT_CLASS[o] : '';
+  const letter = o === 'win' ? t('gv.badgeW') : o === 'loss' ? t('gv.badgeL') : o === 'draw' ? '½' : '·';
   const a = !needsAnalysis(game) ? game.analysis : undefined;
   const summary = useMemo(() => {
     if (!a) return null;
@@ -315,36 +312,36 @@ export function GameRow({ game, analysing, rating }: { game: PlayedGame; analysi
 
   return (
     <button className="game-row" onClick={() => openGame(game.id)}>
-      <span className={`badge result ${cls}`} title={o ?? 'unfinished'}>
+      <span className={`badge result ${cls}`} title={t(o ? OUTCOME_KEY[o] : 'gv.unfinished')}>
         {letter}
       </span>
       <span className="game-main">
         <b>{gameLabel(game)}</b>
         <span className="small muted">
-          {game.myColor === 'white' ? '♔ White' : '♚ Black'}
-          {game.source === 'practice' ? ` · ${tcShort(game.timeControl) ?? 'no clock'}` : game.speed ? ` · ${SPEED_NAMES[game.speed]}` : ''}
+          {game.myColor === 'white' ? `♔ ${t('hv.white')}` : `♚ ${t('hv.black')}`}
+          {game.source === 'practice' ? ` · ${tcShort(game.timeControl) ?? t('pv.noClock')}` : game.speed ? ` · ${SPEED_NAMES[game.speed]}` : ''}
           {game.source === 'pawnquest' && <> · <span className="badge accent">Pawnquest</span></>}
           {rating && (
             <>
-              {' · rated '}
+              {t('gv.rated')}
               <RatingDiff before={rating.before} after={rating.after} />
             </>
           )}
           {game.opening ? ` · ${game.opening}` : ''}
-          {` · ${Math.ceil(game.moves.length / 2)} ${Math.ceil(game.moves.length / 2) === 1 ? 'move' : 'moves'}`}
+          {t('gv.moves', { n: Math.ceil(game.moves.length / 2) })}
         </span>
       </span>
       <span className="game-stats small">
         {summary ? (
           <>
-            <span title="Your accuracy (Lichess' method)">
+            <span title={t('gv.accuracy')}>
               <b>{Math.round(summary.accuracy ?? 0)}%</b>
             </span>
             {summary.blunders + summary.misses > 0 && <span className="sym bad">{summary.blunders + summary.misses}×??</span>}
             {summary.mistakes > 0 && <span className="sym mistake">{summary.mistakes}×?</span>}
           </>
         ) : (
-          <span className="faint">{analysing ? 'analysing…' : 'waiting'}</span>
+          <span className="faint">{analysing ? t('gv.analysingShort') : t('gv.waitingShort')}</span>
         )}
       </span>
     </button>
@@ -378,7 +375,7 @@ export function ChooseCardsDialog({ suggestions, onClose }: { suggestions: Sugge
         if (rest.length) updateGame(group[0].game.id, (g) => ({ ...g, dismissed: [...new Set([...(g.dismissed ?? []), ...rest])] }));
       }
     }
-    if (added) showToast(`${plural(added, 'card')} added to Train → My mistakes`);
+    if (added) showToast(t('ga.added', { n: added }));
     onClose();
   };
 
@@ -391,10 +388,9 @@ export function ChooseCardsDialog({ suggestions, onClose }: { suggestions: Sugge
     });
 
   return (
-    <Dialog title="Choose mistakes to train" onClose={onClose}>
+    <Dialog title={t('gv.chooseTitle')} onClose={onClose}>
       <div className="small muted">
-        Ticked: mistakes players at your level can learn to avoid (Maia’s estimate). Moves only an engine finds are left unticked; tick
-        them if you want them anyway.
+        {t('gv.chooseHelp')}
       </div>
       <div className="choose-list">
         {byGame.map((group) => (
@@ -414,7 +410,7 @@ export function ChooseCardsDialog({ suggestions, onClose }: { suggestions: Sugge
                     <span className={`badge kind-${m.kind}`}>{JUDGMENT_NAMES[m.kind]}</span> → {m.best[0]}{' '}
                     <span className="muted small">
                       ({formatEval(m.bestEval)} → {formatEval(m.playedEval)})
-                      {m.maia ? ` · ${Math.round(m.maia.best * 100)}% find it` : ''}
+                      {m.maia ? t('gv.findIt', { n: Math.round(m.maia.best * 100) }) : ''}
                     </span>{' '}
                     <ThemeChips
                       themes={themesOf({
@@ -435,14 +431,14 @@ export function ChooseCardsDialog({ suggestions, onClose }: { suggestions: Sugge
         ))}
       </div>
       <div className="row wrap" style={{ justifyContent: 'flex-end' }}>
-        <button className="btn ghost" onClick={onClose} title="Close and decide later">
-          Later
+        <button className="btn ghost" onClick={onClose} title={t('gv.laterTitle')}>
+          {t('banner.later')}
         </button>
         <button className="btn primary" disabled={!ticked.size && !suggestions.length} onClick={() => apply(true)}>
-          {ticked.size ? `Add ${plural(ticked.size, 'card')}` : 'Add none'}
+          {ticked.size ? t('gv.addCards', { n: ticked.size }) : t('gv.addNone')}
         </button>
       </div>
-      <div className="help">Unticked mistakes are set aside and not suggested again. You can still add them from the game’s review.</div>
+      <div className="help">{t('gv.unticked')}</div>
     </Dialog>
   );
 }

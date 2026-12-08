@@ -20,23 +20,25 @@ import { TrainView } from './components/TrainView';
 import { TreeView } from './components/TreeView';
 import { googleClientId, preloadGoogle } from './lib/drive';
 import { useKey } from './lib/hooks';
+import { t, useLang, type MessageKey } from './lib/i18n';
 import { setAppearance, useAppearance } from './lib/appearance';
 import { useTodayPlan } from './lib/today';
 import { activeRep, PROFILE_COLORS, useApp, type View } from './lib/store';
 import { connectDrive, reconnectMessage, syncNow, useSync } from './lib/sync';
 
-const NAV: { view: View; label: string; icon: IconName; needsRep: boolean }[] = [
-  { view: 'home', label: 'Home', icon: 'home', needsRep: false },
-  { view: 'train', label: 'Train', icon: 'train', needsRep: false },
-  { view: 'build', label: 'Build', icon: 'board', needsRep: true },
-  { view: 'tree', label: 'Tree', icon: 'tree', needsRep: true },
-  { view: 'play', label: 'Play', icon: 'play', needsRep: false },
-  { view: 'skills', label: 'Skills', icon: 'target', needsRep: false },
-  { view: 'games', label: 'Games', icon: 'games', needsRep: false },
-  { view: 'audit', label: 'Check', icon: 'audit', needsRep: true },
+const NAV: { view: View; label: MessageKey; icon: IconName; needsRep: boolean }[] = [
+  { view: 'home', label: 'nav.home', icon: 'home', needsRep: false },
+  { view: 'train', label: 'nav.train', icon: 'train', needsRep: false },
+  { view: 'build', label: 'nav.build', icon: 'board', needsRep: true },
+  { view: 'tree', label: 'nav.tree', icon: 'tree', needsRep: true },
+  { view: 'play', label: 'nav.play', icon: 'play', needsRep: false },
+  { view: 'skills', label: 'nav.skills', icon: 'target', needsRep: false },
+  { view: 'games', label: 'nav.games', icon: 'games', needsRep: false },
+  { view: 'audit', label: 'nav.audit', icon: 'audit', needsRep: true },
 ];
 
 export function App() {
+  useLang();
   const loaded = useApp((s) => s.loaded);
   const hasProfiles = useApp((s) => s.data.profiles.length > 0);
   const view = useApp((s) => s.view);
@@ -140,7 +142,7 @@ export function App() {
               {toast.action.label}
             </button>
           )}
-          <button className="btn sm icon ghost" style={{ color: 'inherit', border: 0 }} onClick={hideToast} aria-label="Close">
+          <button className="btn sm icon ghost" style={{ color: 'inherit', border: 0 }} onClick={hideToast} aria-label={t('top.close')}>
             <Icon name="x" size={14} />
           </button>
         </div>
@@ -150,6 +152,7 @@ export function App() {
 }
 
 function SyncButton() {
+  useLang();
   const status = useSync((s) => s.status);
   const error = useSync((s) => s.error);
   const setView = useApp((s) => s.setView);
@@ -159,14 +162,14 @@ function SyncButton() {
     status === 'synced' ? 'var(--mine)' : status === 'error' ? 'var(--gap)' : status === 'syncing' ? 'var(--accent)' : 'var(--due)';
   const title =
     status === 'synced'
-      ? 'Synced with Google Drive'
+      ? t('sync.synced')
       : status === 'syncing'
-        ? 'Syncing…'
+        ? t('sync.syncing')
         : status === 'pending'
-          ? 'Changes waiting to sync'
+          ? t('sync.pending')
           : status === 'needs-auth'
-            ? 'Sync paused — click to reconnect Google Drive'
-            : `Sync error: ${error ?? ''}`;
+            ? t('sync.needsAuth')
+            : t('sync.error', { error: error ?? '' });
   const click = () => {
     if (status === 'needs-auth') void reconnectMessage().then(showToast);
     else if (status === 'error') setView('settings');
@@ -180,6 +183,7 @@ function SyncButton() {
 }
 
 function TopBar() {
+  useLang();
   const appearance = useAppearance();
   const data = useApp((s) => s.data);
   const view = useApp((s) => s.view);
@@ -226,37 +230,37 @@ function TopBar() {
 
         <nav className="nav">
           {NAV.map((n) => (
-            <button key={n.view} className={view === n.view ? 'on' : ''} disabled={n.needsRep && !rep} onClick={() => { if (n.view === 'train') setTrainDeck('today'); setView(n.view); }} title={n.label}>
+            <button key={n.view} className={view === n.view ? 'on' : ''} disabled={n.needsRep && !rep} onClick={() => { if (n.view === 'train') setTrainDeck('today'); setView(n.view); }} title={t(n.label)}>
               <Icon name={n.icon} size={16} />
-              <span className="label">{n.label}</span>
+              <span className="label">{t(n.label)}</span>
               {n.view === 'train' && due > 0 && <span className="badge due">{due}</span>}
             </button>
           ))}
           <div className="studio-nav-spacer" aria-hidden="true" />
-          <button className={view === 'settings' ? 'on studio-nav-settings' : 'studio-nav-settings'} onClick={() => setView('settings')} title="Settings">
+          <button className={view === 'settings' ? 'on studio-nav-settings' : 'studio-nav-settings'} onClick={() => setView('settings')} title={t('nav.settings')}>
             <Icon name="settings" size={17} />
-            <span className="label">Settings</span>
+            <span className="label">{t('nav.settings')}</span>
           </button>
         </nav>
       </div>
 
       {/* Right: always visible, whatever the window width. */}
       <div className="topbar-right">
-        <div className="studio-appearance-toggle" role="group" aria-label="Appearance">
-          <button type="button" className={appearance === 'light' ? 'on' : ''} title="Light theme" aria-label="Light theme" aria-pressed={appearance === 'light'} onClick={() => setAppearance('light')}><Icon name="sun" size={17}/></button>
-          <button type="button" className={appearance === 'auto' ? 'on' : ''} title="Follow system appearance" aria-label="Automatic theme" aria-pressed={appearance === 'auto'} onClick={() => setAppearance('auto')}><Icon name="monitor" size={17}/></button>
-          <button type="button" className={appearance === 'dark' ? 'on' : ''} title="Dark theme" aria-label="Dark theme" aria-pressed={appearance === 'dark'} onClick={() => setAppearance('dark')}><Icon name="moon" size={17}/></button>
+        <div className="studio-appearance-toggle" role="group" aria-label={t('top.appearance')}>
+          <button type="button" className={appearance === 'light' ? 'on' : ''} title={t('top.light')} aria-label={t('top.light')} aria-pressed={appearance === 'light'} onClick={() => setAppearance('light')}><Icon name="sun" size={17}/></button>
+          <button type="button" className={appearance === 'auto' ? 'on' : ''} title={t('top.auto')} aria-label={t('top.autoLabel')} aria-pressed={appearance === 'auto'} onClick={() => setAppearance('auto')}><Icon name="monitor" size={17}/></button>
+          <button type="button" className={appearance === 'dark' ? 'on' : ''} title={t('top.dark')} aria-label={t('top.dark')} aria-pressed={appearance === 'dark'} onClick={() => setAppearance('dark')}><Icon name="moon" size={17}/></button>
         </div>
         <AnalysisPill />
         <SaveIndicator />
         <SyncButton />
-        <button className="btn icon ghost" disabled={!canUndo} onClick={undoLast} title="Undo (Ctrl+Z)">
+        <button className="btn icon ghost" disabled={!canUndo} onClick={undoLast} title={t('top.undo')}>
           <Icon name="undo" />
         </button>
-        <button className="btn icon ghost" disabled={!canRedo} onClick={redoLast} title="Redo (Ctrl+Y)">
+        <button className="btn icon ghost" disabled={!canRedo} onClick={redoLast} title={t('top.redo')}>
           <Icon name="redo" />
         </button>
-        <button className={`btn icon topbar-settings ${view === 'settings' ? '' : 'ghost'}`} onClick={() => setView('settings')} title="Settings" aria-label="Settings">
+        <button className={`btn icon topbar-settings ${view === 'settings' ? '' : 'ghost'}`} onClick={() => setView('settings')} title={t('nav.settings')} aria-label={t('nav.settings')}>
           <Icon name="settings" />
         </button>
       </div>
@@ -264,13 +268,14 @@ function TopBar() {
   );
 }
 
-const LEVELS = [
-  { label: 'Beginner (up to ±1200)', ratings: [0, 1000, 1200], rating: 1000 },
-  { label: 'Club player (±1200–1800)', ratings: [1400, 1600, 1800], rating: 1500 },
-  { label: 'Strong (1800+)', ratings: [1800, 2000, 2200], rating: 2000 },
+const LEVELS: { label: MessageKey; ratings: number[]; rating: number }[] = [
+  { label: 'level.beginner', ratings: [0, 1000, 1200], rating: 1000 },
+  { label: 'level.club', ratings: [1400, 1600, 1800], rating: 1500 },
+  { label: 'level.strong', ratings: [1800, 2000, 2200], rating: 2000 },
 ];
 
 function Onboarding() {
+  useLang();
   const { addProfile, setActiveProfile, showToast } = useApp.getState();
   // Someone new has nothing older to compare with: no "What's new" for them after they start.
   useEffect(() => markVersionSeen(), []);
@@ -283,7 +288,7 @@ function Onboarding() {
       .filter((p, i) => p.name.trim() || i === 0)
       .map((p, i) =>
         addProfile({
-          name: p.name.trim() || 'Me',
+          name: p.name.trim() || t('start.me'),
           color: PROFILE_COLORS[i % PROFILE_COLORS.length],
           ratings: LEVELS[p.level].ratings,
           speeds: ['blitz', 'rapid', 'classical'],
@@ -297,7 +302,7 @@ function Onboarding() {
     setLoading(true);
     try {
       await connectDrive();
-      if (!useApp.getState().data.profiles.length) showToast('Connected. There is no data in your Drive yet — create a player to start.');
+      if (!useApp.getState().data.profiles.length) showToast(t('start.noData'));
     } catch (e) {
       showToast((e as Error).message);
     } finally {
@@ -314,22 +319,19 @@ function Onboarding() {
         <div className="row">
           <img className="studio-inline-brand" src={`${import.meta.env.BASE_URL}brand-transparent.svg?v=round-a`} alt="Repertoire 2" width="46" height="46" />
           <div>
-            <h2 style={{ fontSize: 22 }}>Opening repertoire</h2>
-            <div className="muted">Build, check and train your openings — no move limit.</div>
+            <h2 style={{ fontSize: 22 }}>{t('start.title')}</h2>
+            <div className="muted">{t('start.lead')}</div>
           </div>
         </div>
-        <div className="help">
-          Everything stays on your device unless you connect Google Drive. You can add more players later (each with their own
-          repertoires, training schedule and database filters) — handy if several people share this device.
-        </div>
+        <div className="help">{t('start.help')}</div>
         {people.map((p, i) => (
           <div key={i} className="field">
-            <label>{i === 0 ? 'Your name' : `Player ${i + 1}`}</label>
+            <label>{i === 0 ? t('start.yourName') : t('start.player', { n: i + 1 })}</label>
             <div className="row wrap">
               <input
                 className="input"
                 style={{ flex: '1 1 160px', minWidth: 0 }}
-                placeholder="Name"
+                placeholder={t('start.name')}
                 value={p.name}
                 autoFocus={i === 0}
                 onChange={(e) => update(i, { name: e.target.value })}
@@ -337,12 +339,12 @@ function Onboarding() {
               <select className="input" style={{ minWidth: 0, maxWidth: '100%' }} value={p.level} onChange={(e) => update(i, { level: Number(e.target.value) })}>
                 {LEVELS.map((l, j) => (
                   <option key={j} value={j}>
-                    {l.label}
+                    {t(l.label)}
                   </option>
                 ))}
               </select>
               {i > 0 && (
-                <button className="btn icon ghost" title="Remove" onClick={() => setPeople((ps) => ps.filter((_, j) => j !== i))}>
+                <button className="btn icon ghost" title={t('start.remove')} onClick={() => setPeople((ps) => ps.filter((_, j) => j !== i))}>
                   <Icon name="x" size={16} />
                 </button>
               )}
@@ -351,22 +353,22 @@ function Onboarding() {
         ))}
         <div>
           <button className="btn sm ghost" onClick={() => setPeople((ps) => [...ps, { name: '', level: 1 }])}>
-            <Icon name="plus" size={14} /> Add another player
+            <Icon name="plus" size={14} /> {t('start.addPlayer')}
           </button>
         </div>
         <div className="row wrap">
-          <span className="help">You can change all of this later in Settings.</span>
+          <span className="help">{t('start.later')}</span>
           <span className="spacer" />
           <button className="btn primary" onClick={start}>
-            Get started
+            {t('start.go')}
           </button>
         </div>
         {driveReady && (
           <div className="stack" style={{ gap: 8, borderTop: '1px solid var(--border)', paddingTop: 14 }}>
-            <div className="help">Already using this app on another device?</div>
+            <div className="help">{t('start.otherDevice')}</div>
             <div>
               <button className="btn" disabled={loading} onPointerEnter={preloadGoogle} onFocus={preloadGoogle} onClick={loadFromDrive}>
-                <Icon name="cloud" size={16} /> {loading ? 'Loading…' : 'Load my data from Google Drive'}
+                <Icon name="cloud" size={16} /> {loading ? t('start.loading') : t('start.fromDrive')}
               </button>
             </div>
           </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Icon } from './Icon';
+import { t } from '../lib/i18n';
 import { PuzzleRun, type RunOptions, type RunResult } from './PuzzleRun';
 import type { TPuzzle } from '../lib/tactics/lichess';
 import { useApp } from '../lib/store';
@@ -50,7 +51,7 @@ export function SetRunner({ spec, onExit }: { spec: RunSpec; onExit: () => void 
       .build()
       .then((ps) => {
         if (!alive) return;
-        if (!ps.length) return setError('Lichess sent no puzzles for this. Try again later.');
+        if (!ps.length) return setError(t('sr.noPuzzles'));
         // The same set, stopped halfway: same order, the results so far.
         const saved = spec.resumeKey ? readSaved(spec.resumeKey) : null;
         const same = saved && saved.ids.length === ps.length && saved.results.length < ps.length && ps.every((p) => saved.ids.includes(p.id));
@@ -77,26 +78,26 @@ export function SetRunner({ spec, onExit }: { spec: RunSpec; onExit: () => void 
     const motifs = summary.results.filter((r) => r.motifOk !== undefined);
     return (
       <div style={{ maxWidth: 620, margin: '24px auto' }} className="card card-pad stack">
-        <h2>{spec.title}: done</h2>
+        <h2>{t('sr.done', { title: spec.title })}</h2>
         <div className="stat-row">
           <div className="stat">
             <b style={{ color: 'var(--mine)' }}>{solved}</b>
-            <span>first try</span>
+            <span>{t('sr.firstTry')}</span>
           </div>
           <div className="stat">
             <b style={{ color: summary.results.length - solved ? 'var(--gap)' : undefined }}>{summary.results.length - solved}</b>
-            <span>missed</span>
+            <span>{t('sr.missed')}</span>
           </div>
           <div className="stat">
             <b>{fmt(ms)}</b>
-            <span>time</span>
+            <span>{t('sr.time')}</span>
           </div>
           {motifs.length > 0 && (
             <div className="stat">
               <b>
                 {motifs.filter((r) => r.motifOk).length}/{motifs.length}
               </b>
-              <span>motifs named</span>
+              <span>{t('sr.motifs')}</span>
             </div>
           )}
         </div>
@@ -107,7 +108,7 @@ export function SetRunner({ spec, onExit }: { spec: RunSpec; onExit: () => void 
         ))}
         <div className="row">
           <button className="btn primary" onClick={onExit} autoFocus>
-            Back
+            {t('sr.back')}
           </button>
         </div>
       </div>
@@ -121,10 +122,10 @@ export function SetRunner({ spec, onExit }: { spec: RunSpec; onExit: () => void 
         <div className="feedback bad">{error}</div>
         <div className="row">
           <button className="btn primary" onClick={() => setAttempt((a) => a + 1)}>
-            <Icon name="refresh" size={14} /> Try again
+            <Icon name="refresh" size={14} /> {t('pv.tryAgain')}
           </button>
           <button className="btn ghost" onClick={onExit}>
-            Back
+            {t('sr.back')}
           </button>
         </div>
       </div>
@@ -135,13 +136,13 @@ export function SetRunner({ spec, onExit }: { spec: RunSpec; onExit: () => void 
     return (
       <div style={{ maxWidth: 560, margin: '24px auto' }} className="card card-pad stack">
         <h2>{spec.title}</h2>
-        <div className="muted">Fetching puzzles from Lichess… The first time a set is made this takes a few seconds; after that it works offline.</div>
+        <div className="muted">{t('sr.fetching')}</div>
         <div className="progress tc-indeterminate">
           <div />
         </div>
         <div className="row">
           <button className="btn ghost" onClick={onExit}>
-            Cancel
+            {t('tr.cancel')}
           </button>
         </div>
       </div>

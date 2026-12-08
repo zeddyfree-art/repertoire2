@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { formatDate, outcome, type PlayedGame } from '../lib/games';
+import { formatDate, outcome, terminationName, type PlayedGame } from '../lib/games';
+import { t } from '../lib/i18n';
 import { START, type RatingCategory, type Ratings } from '../lib/rating';
 import { useApp } from '../lib/store';
 import { RatingDiff } from './RatingDiff';
@@ -76,7 +77,7 @@ export function RatingChart({ ratings, category, games }: { ratings: Ratings; ca
           if (p.id) openGame(p.id);
         }}
       >
-        <svg width={width} height={H} role="img" aria-label={`Rating after each game, from ${pts[0].rating} to ${Math.round(pts.at(-1)!.rating)}`}>
+        <svg width={width} height={H} role="img" aria-label={t('rc.aria', { a: pts[0].rating, b: Math.round(pts.at(-1)!.rating) })}>
           {ticks.map((v) => (
             <g key={v}>
               <line x1={L} x2={width - R} y1={y(v)} y2={y(v)} className="grid" />
@@ -105,14 +106,14 @@ export function RatingChart({ ratings, category, games }: { ratings: Ratings; ca
                 <b className="num">{Math.round(h.rating)}</b> <RatingDiff before={h.before} after={h.rating} />{' '}
                 <span className="muted">± {Math.round(h.rd)}</span>
                 <div className="small muted">
-                  {o === 'win' ? 'Won' : o === 'loss' ? 'Lost' : o === 'draw' ? 'Draw' : 'Game'} vs Maia {opp ?? ''} · {formatDate(h.at)}
-                  {hg?.termination && hg.termination !== 'Normal' ? ` · ${hg.termination.toLowerCase()}` : ''}
+                  {t('rc.vs', { res: t(o === 'win' ? 'rc.won' : o === 'loss' ? 'rc.lost' : o === 'draw' ? 'rc.draw' : 'rc.game'), elo: opp ?? '', date: formatDate(h.at) })}
+                  {hg?.termination && hg.termination !== 'Normal' ? ` · ${terminationName(hg.termination).toLowerCase()}` : ''}
                 </div>
               </>
             ) : (
               <>
                 <b className="num">{START.rating}</b> <span className="muted">± {START.rd}</span>
-                <div className="small muted">Where everyone starts</div>
+                <div className="small muted">{t('rc.start')}</div>
               </>
             )}
           </div>
@@ -120,10 +121,10 @@ export function RatingChart({ ratings, category, games }: { ratings: Ratings; ca
       </div>
       <div className="legend small muted">
         <span>
-          <i className="key-line" /> rating after each game (click to open)
+          <i className="key-line" /> {t('rc.line')}
         </span>
         <span>
-          <i className="key-band" /> uncertainty (± RD): narrows as you play
+          <i className="key-band" /> {t('rc.band')}
         </span>
       </div>
     </div>

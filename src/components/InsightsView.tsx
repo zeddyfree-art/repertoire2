@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PHASES, type Phase } from '../lib/analysis';
+import { PHASES, PHASE_NAMES as NAMES, type Phase } from '../lib/analysis';
 import { formatDate, gameLabel, SPEED_NAMES, type GameSpeed, type PlayedGame } from '../lib/games';
 import {
   analysedFacts,
@@ -21,24 +21,24 @@ import { THEME_ADVICE, THEME_NAMES } from '../lib/themes';
 import { mistakeCounts } from '../lib/mistakes';
 import { useApp } from '../lib/store';
 import { Icon } from './Icon';
+import { rich, t, useLang, type MessageKey } from '../lib/i18n';
 
-const PERIODS: { id: Period; label: string }[] = [
-  { id: 'week', label: 'Last week' },
-  { id: 'month', label: 'Last month' },
-  { id: 'quarter', label: '3 months' },
-  { id: 'year', label: 'Last year' },
-  { id: 'all', label: 'All' },
+const PERIODS: { id: Period; label: MessageKey }[] = [
+  { id: 'week', label: 'ig.week' },
+  { id: 'month', label: 'ig.month' },
+  { id: 'quarter', label: 'in.quarter' },
+  { id: 'year', label: 'ig.year' },
+  { id: 'all', label: 'ig.all' },
 ];
 
 const PHASE_NAMES: Record<Phase | 'gradual', string> = {
-  opening: 'Opening',
-  middlegame: 'Middlegame',
-  endgame: 'Endgame',
-  gradual: 'No single big mistake',
+  get opening() { return NAMES.opening; },
+  get middlegame() { return NAMES.middlegame; },
+  get endgame() { return NAMES.endgame; },
+  get gradual() { return t('in.gradual'); },
 };
 
 const pct = (x: number | null, digits = 0) => (x === null ? '–' : `${x.toFixed(digits)}%`);
-const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
 function readFilter(profileId: string): InsightFilter {
   try {
@@ -52,6 +52,7 @@ function readFilter(profileId: string): InsightFilter {
 
 /** What your analysed games say together: where you lose points, and what to work on. */
 export function InsightsView({ games, profileId, suggestions: allSuggestions, onChoose }: { games: PlayedGame[]; profileId: string; suggestions: Suggestion[]; onChoose: () => void }) {
+  useLang();
   const allReps = useApp((s) => s.data.repertoires);
   const reps = useMemo(() => allReps.filter((r) => r.profileId === profileId), [allReps, profileId]);
   const mistakes = useApp((s) => s.data.mistakes);
@@ -84,7 +85,7 @@ export function InsightsView({ games, profileId, suggestions: allSuggestions, on
       <div className="filter-row insights-filters">
         {PERIODS.map((p) => (
           <span key={p.id} className={`chip ${filter.period === p.id ? 'on' : ''}`} onClick={() => setFilter((f) => ({ ...f, period: p.id }))}>
-            {p.label}
+            {t(p.label)}
           </span>
         ))}
         <span className="filter-sep" />
@@ -97,13 +98,13 @@ export function InsightsView({ games, profileId, suggestions: allSuggestions, on
         {speeds.length > 1 && <span className="filter-sep" />}
         {(['both', 'white', 'black'] as const).map((c) => (
           <span key={c} className={`chip ${filter.color === c ? 'on' : ''}`} onClick={() => setFilter((f) => ({ ...f, color: c }))}>
-            {c === 'both' ? 'Both colours' : c === 'white' ? '♔ White' : '♚ Black'}
+            {c === 'both' ? t('in.both') : c === 'white' ? `♔ ${t('hv.white')}` : `♚ ${t('hv.black')}`}
           </span>
         ))}
         {reps.length > 0 && profileId && (
           <>
             <span className="filter-sep" />
-            <RepScopePicker profileId={profileId} label="Repertoire" />
+            <RepScopePicker profileId={profileId} label={t('in.rep')} />
           </>
         )}
       </div>
@@ -111,10 +112,10 @@ export function InsightsView({ games, profileId, suggestions: allSuggestions, on
       <div className="small muted">
         {i.analysed === 0
           ? shown.length
-            ? 'No analysed games in this selection yet.'
-            : 'No games in this selection.'
-          : `Based on ${plural(i.analysed, 'analysed game')}${i.total > i.analysed ? ` (${i.total - i.analysed} still to analyse)` : ''}.`}
-        {i.analysed > 0 && i.analysed < 10 && ' With fewer than 10 games these numbers are a first impression, not a pattern.'}
+            ? t('in.noAnalysed')
+            : t('in.noGames')
+          : t('in.basedOn', { n: i.analysed, rest: i.total > i.analysed ? t('in.toAnalyse', { n: i.total - i.analysed }) : '' })}
+        {i.analysed > 0 && i.analysed < 10 && t('in.few')}
       </div>
 
       {/* What you can do first: your repertoire against your games, then the mistake cards; the statistics after. */}
@@ -123,20 +124,20 @@ export function InsightsView({ games, profileId, suggestions: allSuggestions, on
         profileId={profileId}
         suggestions={suggestionList}
         onChoose={onChoose}
-        empty={shown.length > 0 && <div className="small muted">Nothing to do from these games: no open deviations, no replies to prepare, no mistakes waiting.</div>}
+        empty={shown.length > 0 && <div className="small muted">{t('in.nothing')}</div>}
       />
       {i.analysed > 0 && reps.length > 0 && <RepertoireCard games={shown} reps={reps} />}
 
       <div className="card card-pad row wrap">
         <Icon name="train" size={18} />
         <span style={{ flex: 1 }}>
-          <b>My mistakes:</b> {plural(cards.total, 'card')}
-          {cards.due ? `, ${cards.due} due` : ''}
-          {suggestions ? ` · ${plural(suggestions, 'mistake')} waiting for your choice` : ''}
+          {rich('in.myMistakes', { n: cards.total })}
+          {cards.due ? t('in.due', { n: cards.due }) : ''}
+          {suggestions ? t('in.waitingChoice', { n: suggestions }) : ''}
         </span>
         {suggestions > 0 && (
           <button className="btn sm" onClick={onChoose}>
-            Choose cards
+            {t('in.chooseCards')}
           </button>
         )}
         <TrainButton />
@@ -144,7 +145,7 @@ export function InsightsView({ games, profileId, suggestions: allSuggestions, on
 
       {i.analysed > 0 && (
         <>
-          <h3 className="insights-heading">Statistics</h3>
+          <h3 className="insights-heading">{t('in.stats')}</h3>
           <Tiles i={i} />
           <div className="insights-grid">
             <div className="stack insights-col">
@@ -175,7 +176,7 @@ function TrainButton() {
         setView('train');
       }}
     >
-      Train
+      {t('in.train')}
     </button>
   );
 }
@@ -186,26 +187,26 @@ function Tiles({ i }: { i: Insights }) {
   return (
     <div className="tiles">
       <div className="tile">
-        <span className="tile-label">Score</span>
+        <span className="tile-label">{t('in.score')}</span>
         <span className="tile-value">{pct(score)}</span>
         <span className="tile-sub">
-          {i.results.win} won · {i.results.draw} drawn · {i.results.loss} lost
+          {t('in.wdl', { w: i.results.win, d: i.results.draw, l: i.results.loss })}
         </span>
       </div>
       <div className="tile">
-        <span className="tile-label">Your accuracy</span>
+        <span className="tile-label">{t('in.yourAcc')}</span>
         <span className="tile-value">{pct(i.accuracy.mine)}</span>
-        <span className="tile-sub">your opponents: {pct(i.accuracy.theirs)}</span>
+        <span className="tile-sub">{t('in.oppAcc', { p: pct(i.accuracy.theirs) })}</span>
       </div>
       <div className="tile">
-        <span className="tile-label">Big mistakes per game</span>
+        <span className="tile-label">{t('in.bigPerGame')}</span>
         <span className="tile-value">{i.blundersPerGame === null ? '–' : i.blundersPerGame.toFixed(1)}</span>
-        <span className="tile-sub">blunders and misses</span>
+        <span className="tile-sub">{t('in.bm')}</span>
       </div>
       <div className="tile">
-        <span className="tile-label">Winning positions converted</span>
-        <span className="tile-value">{i.winning.games ? `${i.winning.won} of ${i.winning.games}` : '–'}</span>
-        <span className="tile-sub">games where you stood clearly better (75%+ to win, about +3)</span>
+        <span className="tile-label">{t('in.converted')}</span>
+        <span className="tile-value">{i.winning.games ? t('in.xOfY', { a: i.winning.won, b: i.winning.games }) : '–'}</span>
+        <span className="tile-sub">{t('in.convertedSub')}</span>
       </div>
     </div>
   );
@@ -218,7 +219,7 @@ function PhaseCard({ i }: { i: Insights }) {
   const weak = weakestPhase(i);
   return (
     <div className="card card-pad stack">
-      <h3>By phase</h3>
+      <h3>{t('in.byPhase')}</h3>
       <div className="phase-rows">
         <div className="phase-row head small faint">
           <span />
@@ -227,8 +228,8 @@ function PhaseCard({ i }: { i: Insights }) {
             <span>75%</span>
             <span>100%</span>
           </span>
-          <span className="phase-val">You</span>
-          <span className="phase-err" title="Your mistakes, blunders and misses per 10 of your moves in this phase">
+          <span className="phase-val">{t('in.you')}</span>
+          <span className="phase-err" title={t('in.per10Title')}>
             /10
           </span>
         </div>
@@ -238,9 +239,9 @@ function PhaseCard({ i }: { i: Insights }) {
             <div key={p} className="phase-row">
               <span className="phase-name">
                 {PHASE_NAMES[p]}
-                <span className="small faint"> · {plural(x.games, 'game')}</span>
+                <span className="small faint">{t('in.games', { n: x.games })}</span>
               </span>
-              <div className="dotplot" title={`You ${pct(x.mine, 1)} · opponents ${pct(x.theirs, 1)}`}>
+              <div className="dotplot" title={t('in.dotTitle', { mine: pct(x.mine, 1), theirs: pct(x.theirs, 1) })}>
                 <div className="dp-track" />
                 {x.theirs !== null && <div className="dp-dot theirs" style={{ left: onScale(x.theirs) }} />}
                 {x.mine !== null && <div className="dp-dot mine" style={{ left: onScale(x.mine) }} />}
@@ -248,7 +249,7 @@ function PhaseCard({ i }: { i: Insights }) {
               <span className="num phase-val">
                 <b>{pct(x.mine)}</b>
               </span>
-              <span className="num small muted phase-err" title="Your mistakes, blunders and misses per 10 of your moves in this phase">
+              <span className="num small muted phase-err" title={t('in.per10Title')}>
                 {x.errorsPer10 === null ? '–' : x.errorsPer10.toFixed(1)}
               </span>
             </div>
@@ -257,17 +258,17 @@ function PhaseCard({ i }: { i: Insights }) {
       </div>
       <div className="legend small muted">
         <span>
-          <i className="key-dot mine" /> your accuracy
+          <i className="key-dot mine" /> {t('in.yourAccKey')}
         </span>
         <span>
-          <i className="key-dot theirs" /> your opponents’
+          <i className="key-dot theirs" /> {t('in.oppsKey')}
         </span>
-        <span>/10: big mistakes per 10 of your moves</span>
+        <span>{t('in.per10Key')}</span>
       </div>
       <div className="takeaway">
         {weak
-          ? `Your weakest phase is the ${weak}: that is where most of your points go. Look at the moments from that phase in your games first.`
-          : 'No phase is clearly weaker than the others yet.'}
+          ? t('in.weakest', { phase: PHASE_NAMES[weak].toLowerCase() })
+          : t('in.noWeak')}
       </div>
     </div>
   );
@@ -295,19 +296,19 @@ function DecidedCard({ i }: { i: Insights }) {
   const notConverted = i.winning.games - i.winning.won;
   return (
     <div className="card card-pad stack">
-      <h3>Where games turned</h3>
-      <div className="small muted">Your biggest mistake in each game you lost</div>
-      {losses ? <CountBars counts={i.lossesDecided} order={order} /> : <div className="small faint">No losses in this selection.</div>}
-      <div className="small muted">Your opponent’s biggest mistake in each game you won</div>
-      {i.results.win ? <CountBars counts={i.winsDecided} order={order} /> : <div className="small faint">No wins in this selection.</div>}
+      <h3>{t('in.turned')}</h3>
+      <div className="small muted">{t('in.lostSub')}</div>
+      {losses ? <CountBars counts={i.lossesDecided} order={order} /> : <div className="small faint">{t('in.noLosses')}</div>}
+      <div className="small muted">{t('in.wonSub')}</div>
+      {i.results.win ? <CountBars counts={i.winsDecided} order={order} /> : <div className="small faint">{t('in.noWins')}</div>}
       <div className="takeaway">
-        {top && i.lossesDecided[top] > 0 ? `Most of your losses turn in the ${top}. ` : ''}
+        {top && i.lossesDecided[top] > 0 ? t('in.mostLosses', { phase: PHASE_NAMES[top].toLowerCase() }) : ''}
         {notConverted > 0
-          ? `You stood clearly better in ${plural(i.winning.games, 'game')} and did not win ${notConverted} of them: converting is worth as many points as not blundering.`
+          ? t('in.notConverted', { n: i.winning.games, k: notConverted })
           : i.winning.games
-            ? `You won every game in which you stood clearly better.`
+            ? t('in.allConverted')
             : ''}
-        {i.losing.games > 0 ? ` You saved ${i.losing.saved} of ${plural(i.losing.games, 'game')} in which you stood clearly worse.` : ''}
+        {i.losing.games > 0 ? t('in.saved', { k: i.losing.saved, n: i.losing.games }) : ''}
       </div>
     </div>
   );
@@ -315,58 +316,58 @@ function DecidedCard({ i }: { i: Insights }) {
 
 function MistakesCard({ i }: { i: Insights }) {
   const e = i.errors;
-  const t = i.missedMoveTypes;
-  const types = t.capture + t.check + t.quiet;
+  const mv = i.missedMoveTypes;
+  const types = mv.capture + mv.check + mv.quiet;
   const share = (x: number) => (types ? Math.round((x / types) * 100) : 0);
   let advice = '';
   if (e.total >= 3) {
-    if (e.threats / e.total >= 0.35) advice = 'Many mistakes ignored a threat. Before each move, ask: what does my opponent want to do now?';
-    else if (e.misses / e.total >= 0.35) advice = 'You often let your opponent’s mistake go unpunished. After each of their moves, ask: what did that move leave undefended?';
-    else if (share(t.capture) + share(t.check) >= 60) advice = 'Most of the better moves were checks or captures: look at all of them first, every move.';
-    else if (share(t.quiet) >= 60) advice = 'Most of the better moves were quiet moves: after checks and captures, also ask what improves your worst piece or stops their plan.';
+    if (e.threats / e.total >= 0.35) advice = t('in.adThreat');
+    else if (e.misses / e.total >= 0.35) advice = t('in.adMiss');
+    else if (share(mv.capture) + share(mv.check) >= 60) advice = t('in.adForcing');
+    else if (share(mv.quiet) >= 60) advice = t('in.adQuiet');
   }
   return (
     <div className="card card-pad stack">
-      <h3>Your mistakes</h3>
+      <h3>{t('in.yourMistakes')}</h3>
       <div className="mistake-kinds">
         <div>
           <b className="num">{e.misses}</b>
-          <span>missed chances</span>
-          <span className="small faint">your opponent had just made a mistake</span>
+          <span>{t('in.missed')}</span>
+          <span className="small faint">{t('in.missedSub')}</span>
         </div>
         <div>
           <b className="num">{e.threats}</b>
-          <span>overlooked threats</span>
-          <span className="small faint">the move let a threat happen</span>
+          <span>{t('in.threats')}</span>
+          <span className="small faint">{t('in.threatsSub')}</span>
         </div>
         <div>
           <b className="num">{e.other}</b>
-          <span>other mistakes</span>
-          <span className="small faint">a worse plan or move</span>
+          <span>{t('in.other')}</span>
+          <span className="small faint">{t('in.otherSub')}</span>
         </div>
       </div>
       {types > 0 && (
         <>
-          <div className="small muted">The better move you missed was…</div>
-          <div className="split-bar" role="img" aria-label={`capture ${share(t.capture)}%, check ${share(t.check)}%, quiet move ${share(t.quiet)}%`}>
-            {t.capture > 0 && <div className="seg s1" style={{ flex: t.capture }} />}
-            {t.check > 0 && <div className="seg s2" style={{ flex: t.check }} />}
-            {t.quiet > 0 && <div className="seg s3" style={{ flex: t.quiet }} />}
+          <div className="small muted">{t('in.betterWas')}</div>
+          <div className="split-bar" role="img" aria-label={t('in.splitAria', { a: share(mv.capture), b: share(mv.check), c: share(mv.quiet) })}>
+            {mv.capture > 0 && <div className="seg s1" style={{ flex: mv.capture }} />}
+            {mv.check > 0 && <div className="seg s2" style={{ flex: mv.check }} />}
+            {mv.quiet > 0 && <div className="seg s3" style={{ flex: mv.quiet }} />}
           </div>
           <div className="legend small muted">
             <span>
-              <i className="key s1" /> a capture {share(t.capture)}%
+              <i className="key s1" /> {t('in.capture', { n: share(mv.capture) })}
             </span>
             <span>
-              <i className="key s2" /> a check {share(t.check)}%
+              <i className="key s2" /> {t('in.check', { n: share(mv.check) })}
             </span>
             <span>
-              <i className="key s3" /> a quiet move {share(t.quiet)}%
+              <i className="key s3" /> {t('in.quiet', { n: share(mv.quiet) })}
             </span>
           </div>
         </>
       )}
-      <div className="takeaway">{advice || (e.total ? 'No clear pattern yet in what you miss.' : 'No mistakes or blunders in this selection.')}</div>
+      <div className="takeaway">{advice || (e.total ? t('in.noPattern') : t('in.noMistakes'))}</div>
     </div>
   );
 }
@@ -377,9 +378,9 @@ function ThemesCard({ i }: { i: Insights }) {
   const top = rows[0];
   return (
     <div className="card card-pad stack">
-      <h3>Tactical themes</h3>
+      <h3>{t('in.themes')}</h3>
       {!rows.length ? (
-        <div className="small faint">No tactical theme in these mistakes: they were positional (a worse plan or a weaker move).</div>
+        <div className="small faint">{t('in.noTheme')}</div>
       ) : (
         <>
           <div className="count-bars">
@@ -393,7 +394,7 @@ function ThemesCard({ i }: { i: Insights }) {
               </div>
             ))}
           </div>
-          <div className="small muted">A mistake can have more than one theme, or none (a positional mistake).</div>
+          <div className="small muted">{t('in.themeHelp')}</div>
           {top && top.count >= 2 && <div className="takeaway">{THEME_ADVICE[top.theme]}</div>}
         </>
       )}
@@ -404,50 +405,45 @@ function ThemesCard({ i }: { i: Insights }) {
 const secs = (x: number | null) => (x === null ? '–' : x < 60 ? `${Math.round(x)} s` : `${Math.floor(x / 60)}:${String(Math.round(x % 60)).padStart(2, '0')}`);
 
 function TimeCard({ i }: { i: Insights }) {
-  const t = i.time;
-  if (!t.games) {
+  const tm = i.time;
+  if (!tm.games) {
     return (
       <div className="card card-pad stack">
-        <h3>The clock</h3>
-        <div className="small faint">
-          No clock times in these games yet. Lichess games fetched from now on bring them; older ones get them with “Add clock times” in the
-          Games list. For games from a PGN file (Chess.com, Lichess), add the same file again: games you already have get their clock times.
-          Daily games are left out here.
-        </div>
+        <h3>{t('in.clock')}</h3>
+        <div className="small faint">{t('in.noClock')}</div>
       </div>
     );
   }
-  const troubleShare = t.mistakes ? t.inTrouble / t.mistakes : 0;
-  let advice = 'Your mistakes do not seem to be about the clock.';
-  if (t.mistakes >= 3 && troubleShare >= 0.3 && troubleShare > t.movesInTrouble * 1.5)
-    advice = `${Math.round(troubleShare * 100)}% of your big mistakes came with little time left: spend a little less time early in the game.`;
-  else if (t.mistakes >= 3 && t.medianMistake !== null && t.medianMove !== null && t.medianMistake < t.medianMove * 0.6)
-    advice = 'Your big mistakes were quick moves: when there is a capture, a check or a threat on the board, take a few seconds more.';
+  const troubleShare = tm.mistakes ? tm.inTrouble / tm.mistakes : 0;
+  let advice = t('in.notClock');
+  if (tm.mistakes >= 3 && troubleShare >= 0.3 && troubleShare > tm.movesInTrouble * 1.5)
+    advice = t('in.trouble', { n: Math.round(troubleShare * 100) });
+  else if (tm.mistakes >= 3 && tm.medianMistake !== null && tm.medianMove !== null && tm.medianMistake < tm.medianMove * 0.6)
+    advice = t('in.quick');
   return (
     <div className="card card-pad stack">
-      <h3>The clock</h3>
+      <h3>{t('in.clock')}</h3>
       <div className="mistake-kinds">
         <div>
-          <b className="num">{secs(t.medianMove)}</b>
-          <span>per move</span>
-          <span className="small faint">your typical (median) move</span>
+          <b className="num">{secs(tm.medianMove)}</b>
+          <span>{t('in.perMove')}</span>
+          <span className="small faint">{t('in.perMoveSub')}</span>
         </div>
         <div>
-          <b className="num">{secs(t.medianMistake)}</b>
-          <span>on big mistakes</span>
-          <span className="small faint">the typical time you took on them</span>
+          <b className="num">{secs(tm.medianMistake)}</b>
+          <span>{t('in.onBig')}</span>
+          <span className="small faint">{t('in.onBigSub')}</span>
         </div>
         <div>
           <b className="num">
-            {t.inTrouble} of {t.mistakes}
+            {t('in.xOfY', { a: tm.inTrouble, b: tm.mistakes })}
           </b>
-          <span>in time trouble</span>
-          <span className="small faint">under 10% of your time left</span>
+          <span>{t('in.inTrouble')}</span>
+          <span className="small faint">{t('in.inTroubleSub')}</span>
         </div>
       </div>
       <div className="small muted">
-        From {plural(t.games, 'game')} with clock times
-        {t.lostOnTime ? ` · lost on time: ${plural(t.lostOnTime, 'game')}` : ''}.
+        {t('in.fromClocks', { n: tm.games, lost: tm.lostOnTime ? t('in.lostOnTime', { n: tm.lostOnTime }) : '' })}
       </div>
       <div className="takeaway">{advice}</div>
     </div>
@@ -471,8 +467,8 @@ function TrendCard({ i, games }: { i: Insights; games: PlayedGame[] }) {
   if (pts.length < 2) {
     return (
       <div className="card card-pad stack">
-        <h3>Accuracy over time</h3>
-        <div className="small faint">Needs at least two analysed games.</div>
+        <h3>{t('in.trend')}</h3>
+        <div className="small faint">{t('in.needsTwo')}</div>
       </div>
     );
   }
@@ -500,7 +496,7 @@ function TrendCard({ i, games }: { i: Insights; games: PlayedGame[] }) {
   const hg = h ? byId.get(h.id) : undefined;
   return (
     <div className="card card-pad stack">
-      <h3>Accuracy over time</h3>
+      <h3>{t('in.trend')}</h3>
       <div
         ref={box}
         className="trend"
@@ -531,17 +527,17 @@ function TrendCard({ i, games }: { i: Insights; games: PlayedGame[] }) {
         </svg>
         {h && (
           <div className="trend-tip" style={{ left: Math.min(width - 190, Math.max(0, x(hover!) - 90)) }}>
-            <b>{Math.round(h.accuracy)}%</b> <span className="muted">· average {Math.round(avg[hover!])}%</span>
+            <b>{Math.round(h.accuracy)}%</b> <span className="muted">{t('in.avg', { n: Math.round(avg[hover!]) })}</span>
             <div className="small muted">{hg ? gameLabel(hg) : ''}</div>
           </div>
         )}
       </div>
       <div className="legend small muted">
         <span>
-          <i className="key-dot" /> one game (click to open)
+          <i className="key-dot" /> {t('in.oneGame')}
         </span>
         <span>
-          <i className="key-line" /> average of the last {win}
+          <i className="key-line" /> {t('in.lastN', { n: win })}
         </span>
       </div>
     </div>
@@ -552,14 +548,14 @@ function OpeningsCard({ i }: { i: Insights }) {
   const rows = i.openings.slice(0, 12);
   return (
     <div className="card card-pad stack">
-      <h3>Openings</h3>
+      <h3>{t('in.openings')}</h3>
       <table className="acc-table">
         <thead>
           <tr>
-            <th>Opening</th>
-            <th>Games</th>
-            <th>Score</th>
-            <th title="Your accuracy in the opening phase">Accuracy</th>
+            <th>{t('in.opening')}</th>
+            <th>{t('in.gamesCol')}</th>
+            <th>{t('in.score')}</th>
+            <th title={t('in.accOpenTitle')}>{t('in.accuracy')}</th>
           </tr>
         </thead>
         <tbody>
@@ -575,8 +571,8 @@ function OpeningsCard({ i }: { i: Insights }) {
           ))}
         </tbody>
       </table>
-      {i.openings.length > rows.length && <div className="small faint">and {i.openings.length - rows.length} more</div>}
-      <div className="help">♔ you had White, ♚ Black. Names come from Lichess or the PGN file.</div>
+      {i.openings.length > rows.length && <div className="small faint">{t('in.andMore', { n: i.openings.length - rows.length })}</div>}
+      <div className="help">{t('in.openHelp')}</div>
     </div>
   );
 }
@@ -600,31 +596,30 @@ function RepertoireCard({ games, reps }: { games: PlayedGame[]; reps: Repertoire
 
   return (
     <div className="card card-pad stack span-2">
-      <h3>Your repertoire in your games</h3>
+      <h3>{t('in.repTitle')}</h3>
       {!reps.length ? (
-        <div className="small muted">Build a repertoire to see where your games leave it, and which replies you still need to prepare.</div>
+        <div className="small muted">{t('in.buildRep')}</div>
       ) : (
         <>
           <div className="small muted">
-            Your games are checked against the repertoires marked <b>in play</b> (on the Overview). Pick a single one, a study repertoire
-            too, to see how your games would have gone with it, or to compare two versions.
+            {rich('in.repHelp')}
           </div>
           <div className="table-scroll">
           <table className="acc-table rep-compare">
             <thead>
               <tr>
-                <th>Repertoire</th>
-                <th title="Games whose first position this repertoire covers">Games</th>
-                <th title="Average number of moves the games followed it">Followed</th>
-                <th title="Different replies your opponents played that it has no answer to">Unprepared</th>
-                <th title="Games in which you played something else">You left it</th>
+                <th>{t('in.rep')}</th>
+                <th title={t('in.colGamesTitle')}>{t('in.gamesCol')}</th>
+                <th title={t('in.followedTitle')}>{t('in.followed')}</th>
+                <th title={t('in.unpreparedTitle')}>{t('in.unprepared')}</th>
+                <th title={t('in.youLeftTitle')}>{t('in.youLeft')}</th>
               </tr>
             </thead>
             <tbody>
               {playing.length > 0 && (
                 <tr className={picked === 'in-play' ? 'on' : ''} onClick={() => choose('in-play')}>
                   <td>
-                    <input type="radio" readOnly checked={picked === 'in-play'} /> All in play ({playing.length})
+                    <input type="radio" readOnly checked={picked === 'in-play'} /> {t('in.allInPlay', { n: playing.length })}
                   </td>
                   <td className="num">{allInPlay.games}</td>
                   <td className="num">{allInPlay.bookMoves === null ? '–' : allInPlay.bookMoves.toFixed(1)}</td>
@@ -636,7 +631,7 @@ function RepertoireCard({ games, reps }: { games: PlayedGame[]; reps: Repertoire
                 <tr key={rep.id} className={picked === rep.id ? 'on' : ''} onClick={() => choose(rep.id)}>
                   <td>
                     <input type="radio" readOnly checked={picked === rep.id} /> {rep.side === 'white' ? '♔' : '♚'} {rep.name}{' '}
-                    {rep.study && <span className="badge">study</span>}
+                    {rep.study && <span className="badge">{t('in.study')}</span>}
                   </td>
                   <td className="num">{sum.games}</td>
                   <td className="num">{sum.bookMoves === null ? '–' : sum.bookMoves.toFixed(1)}</td>
@@ -648,9 +643,9 @@ function RepertoireCard({ games, reps }: { games: PlayedGame[]; reps: Repertoire
           </table>
           </div>
           {!playing.length && picked === 'in-play' ? (
-            <div className="small muted">None of your repertoires is marked in play. Pick one above, or mark one as in play on the Overview.</div>
+            <div className="small muted">{t('in.noneInPlay')}</div>
           ) : (
-            <PrepDetails p={p} name={selected ? selected.rep.name : 'your repertoires in play'} />
+            <PrepDetails p={p} name={selected ? selected.rep.name : t('in.inPlayName')} />
           )}
         </>
       )}
@@ -659,11 +654,11 @@ function RepertoireCard({ games, reps }: { games: PlayedGame[]; reps: Repertoire
 }
 
 function PrepDetails({ p, name }: { p: PrepSummary; name: string }) {
-  if (!p.games) return <div className="small muted">None of these games started in {name}.</div>;
+  if (!p.games) return <div className="small muted">{t('in.noneStarted', { name })}</div>;
   return (
     <div className="small">
-      In {plural(p.games, 'game')}, {name} covered the start; the games followed it for <b>{p.bookMoves?.toFixed(1)}</b> moves on average.
-      {p.unprepared.length + p.youLeft.length > 0 && ' What to do about the rest is listed at the top of this page.'}
+      {rich('in.covered', { n: p.games, name, avg: p.bookMoves?.toFixed(1) })}
+      {p.unprepared.length + p.youLeft.length > 0 && t('in.rest')}
     </div>
   );
 }

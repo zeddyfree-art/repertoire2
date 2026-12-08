@@ -16,6 +16,12 @@ import type { Chess } from 'chessops/chess';
 import { parseSan } from 'chessops/san';
 import type { Piece, Role, Square } from 'chessops/types';
 import { keyToFen, posFromFen, type Side } from './chess';
+import { t, type MessageKey } from './i18n';
+
+/** Per theme a text in the current language, read when it is shown (so a change of language applies at once). */
+function localized(prefix: 'theme' | 'advice' | 'hint'): Readonly<Record<Theme, string>> {
+  return new Proxy({} as Record<Theme, string>, { get: (_, theme) => t(`${prefix}.${String(theme)}` as MessageKey) });
+}
 
 export type Theme =
   | 'missed-mate'
@@ -31,52 +37,13 @@ export type Theme =
   | 'promotion'
   | 'threat';
 
-export const THEME_NAMES: Record<Theme, string> = {
-  'missed-mate': 'Missed mate',
-  'allowed-mate': 'Allowed mate',
-  'missed-fork': 'Missed fork',
-  'allowed-fork': 'Allowed a fork',
-  'missed-pin': 'Missed pin',
-  'allowed-pin': 'Allowed a pin',
-  hanging: 'Left a piece hanging',
-  'lost-material': 'Lost material',
-  'missed-material': 'Missed winning material',
-  sacrifice: 'Missed sacrifice',
-  promotion: 'Promotion',
-  threat: 'Overlooked threat',
-};
+export const THEME_NAMES = localized('theme');
 
 /** What to practise when a theme keeps coming back. */
-export const THEME_ADVICE: Record<Theme, string> = {
-  'missed-mate': 'Look for checks first, every move: mates hide behind them.',
-  'allowed-mate': 'Before each move, check every check your opponent could give in reply.',
-  'missed-fork': 'Look for squares where your knight or queen attacks two things at once.',
-  'allowed-fork': 'Before you move, look for squares where an enemy knight or queen would attack two of your pieces.',
-  'missed-pin': 'Line up your bishops, rooks and queen with the enemy king and queen.',
-  'allowed-pin': 'Watch out for your pieces standing in line with your king or queen.',
-  hanging: 'Blunder check: after your move, which of your pieces are attacked and not defended?',
-  'lost-material': 'Blunder check: after your move, what can your opponent capture?',
-  'missed-material': 'After each move of your opponent, ask: what did it leave undefended?',
-  sacrifice: 'When the enemy king is exposed, also consider giving material to open it up.',
-  promotion: 'Passed pawns run fast in the endgame: count the moves to promotion.',
-  threat: 'Before each move, ask: what does my opponent want to do now?',
-};
+export const THEME_ADVICE = localized('advice');
 
 /** A hint that points at the idea without giving the move (for finding a better move yourself). */
-export const THEME_HINT: Record<Theme, string> = {
-  'missed-mate': 'There is a mate here.',
-  'allowed-mate': 'Your move allowed a mate: look at the checks your opponent gets.',
-  'missed-fork': 'Look for a fork: one piece attacking two.',
-  'allowed-fork': 'Your move allowed a fork: where could an enemy piece attack two of yours?',
-  'missed-pin': 'Look for a pin.',
-  'allowed-pin': 'Your move allowed a pin.',
-  hanging: 'Your move left a piece hanging.',
-  'lost-material': 'Your move lost material: what can your opponent take after it?',
-  'missed-material': 'You can win material here.',
-  sacrifice: 'Giving up material works here.',
-  promotion: 'Think about promoting a pawn.',
-  threat: 'Your opponent threatens something. What?',
-};
+export const THEME_HINT = localized('hint');
 
 const VALUE: Record<Role, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };
 

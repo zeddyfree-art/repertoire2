@@ -1,3 +1,4 @@
+import { t } from './i18n';
 // Local Stockfish 19 (lite, single-threaded WASM) in a Web Worker, spoken to over UCI.
 // Used when the Lichess cloud has no evaluation for a position.
 
@@ -49,7 +50,7 @@ export class StockfishEngine {
         }
       };
       worker.addEventListener('message', onBoot);
-      worker.addEventListener('error', (e) => reject(new Error(`Stockfish failed to load: ${e.message}`)));
+      worker.addEventListener('error', (e) => reject(new Error(t('ms.sfLoad', { msg: e.message }))));
       worker.postMessage('uci');
       worker.postMessage(`setoption name Hash value ${this.hash}`);
       worker.postMessage('isready');

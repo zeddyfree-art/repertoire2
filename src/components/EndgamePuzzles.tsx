@@ -11,6 +11,7 @@ import { afterFen } from '../lib/endgames/tablebase';
 import { playMoveSound, playSound } from '../lib/sound';
 import { coursePuzzlesFor } from '../lib/courses/courses';
 import { CourseNotes } from './CourseNotes';
+import { t } from '../lib/i18n';
 
 type Phase = 'loading' | 'error' | 'play' | 'opponent' | 'solved' | 'failed';
 
@@ -51,7 +52,7 @@ export function PuzzleSession({ test, count: asked, difficulty, onExit }: { test
       const own = pool[taken.current];
       if (own) taken.current++;
       const p = own ?? (test.courseOnly ? null : await nextPuzzle(test.theme, difficulty, undefined, test.filter));
-      if (!p) throw new Error('No more positions in this test.');
+      if (!p) throw new Error(t('epz.noMore'));
       if (!st.current.alive) return;
       st.current = { ...st.current, step: 0, failed: false, recorded: false, fen: p.fen };
       setPuzzle(p);
@@ -124,7 +125,7 @@ export function PuzzleSession({ test, count: asked, difficulty, onExit }: { test
     }
     // Wrong: the puzzle is failed; show the move and let the rest play out.
     s.failed = true;
-    setNote(`${m.san} is not it. The move was ${right?.san ?? expected}.`);
+    setNote(t('epz.notIt', { move: m.san, right: right?.san ?? expected }));
     playSound('Defeat');
     apply(expected);
     s.step++;
@@ -136,7 +137,7 @@ export function PuzzleSession({ test, count: asked, difficulty, onExit }: { test
     st.current.failed = true;
     const from = puzzle.solution[st.current.step].slice(0, 2);
     setShapes([sideCircle(from, side)]);
-    setNote('Hint: this piece moves. (A hint counts as not solved at the first try.)');
+    setNote(t('epz.hintNote'));
   };
 
   const showSolution = () => {
@@ -144,7 +145,7 @@ export function PuzzleSession({ test, count: asked, difficulty, onExit }: { test
     st.current.failed = true;
     const uci = puzzle.solution[st.current.step];
     setShapes([moveArrow(uci, side, { onTop: true })]);
-    setNote('The arrow shows the move. Play it to go on.');
+    setNote(t('epz.arrow'));
   };
 
   const next = () => {
@@ -166,32 +167,32 @@ export function PuzzleSession({ test, count: asked, difficulty, onExit }: { test
     [phase, n],
   );
 
-  const t = testScore(test, record);
+  const sc = testScore(test, record);
 
   if (n >= count) {
     return (
       <div style={{ maxWidth: 620, margin: '24px auto' }} className="card card-pad stack">
-        <h2>{test.title}: done</h2>
+        <h2>{t('egr.done', { title: test.title })}</h2>
         <div className="stat-row">
           <div className="stat">
             <b style={{ color: 'var(--mine)' }}>{score.solved}</b>
-            <span>first try</span>
+            <span>{t('epz.firstTry')}</span>
           </div>
           <div className="stat">
             <b style={{ color: score.failed ? 'var(--gap)' : undefined }}>{score.failed}</b>
-            <span>missed</span>
+            <span>{t('egr.missed')}</span>
           </div>
         </div>
-        <div className={`feedback ${t.passed ? 'good' : 'info'}`}>
-          {t.passed
-            ? `Test passed: ${t.solved} of your last ${t.size} at the first try (${t.need} needed).`
-            : t.played < t.size
-              ? `${t.solved} of ${t.played} so far. The test counts your last ${t.size} puzzles; ${t.need} must be right at the first try.`
-              : `${t.solved} of your last ${t.size} at the first try — ${t.need} needed. Keep going: only the last ${t.size} count.`}
+        <div className={`feedback ${sc.passed ? 'good' : 'info'}`}>
+          {sc.passed
+            ? t('epz.passed', { s: sc.solved, size: sc.size, need: sc.need })
+            : sc.played < sc.size
+              ? t('epz.soFar', { s: sc.solved, p: sc.played, size: sc.size, need: sc.need })
+              : t('epz.keepGoing', { s: sc.solved, size: sc.size, need: sc.need })}
         </div>
         <div className="row">
           <button className="btn primary" onClick={onExit}>
-            Back to endgames
+            {t('egr.back')}
           </button>
         </div>
       </div>
@@ -204,19 +205,19 @@ export function PuzzleSession({ test, count: asked, difficulty, onExit }: { test
         <div className="eg-strip">
           <div className="eg-strip-row">
             <b>{test.title}</b>
-            <span className="muted">{count - n} to go</span>
+            <span className="muted">{count - n} {t('pr.toGo')}</span>
             <span className="spacer" />
-            {puzzle && <span className="muted">{puzzle.course ? 'your course' : puzzle.rating}</span>}
+            {puzzle && <span className="muted">{puzzle.course ? t('pr.yourCourse') : puzzle.rating}</span>}
           </div>
           <div className="eg-strip-prompt">
             {phase === 'loading'
-              ? 'Fetching a puzzle…'
+              ? t('epz.fetching')
               : phase === 'play' || phase === 'opponent'
-                ? `${sideToMove(side)} to move: find the best move`
+                ? t('pr.toMoveFind', { side: sideToMove(side) })
                 : phase === 'solved'
-                  ? 'Solved ✓'
+                  ? t('pr.solved')
                   : phase === 'failed'
-                    ? 'Not at the first try'
+                    ? t('pr.notFirst')
                     : ''}
           </div>
         </div>
@@ -226,66 +227,66 @@ export function PuzzleSession({ test, count: asked, difficulty, onExit }: { test
         <div className="card card-pad stack">
           <div className="row wrap" style={{ gap: 8 }}>
             <span className="big-count">{count - n}</span>
-            <span className="muted">to go</span>
+            <span className="muted">{t('pr.toGo')}</span>
             <span className="spacer" />
-            <span className="badge mine">{score.solved} solved</span>
-            <span className="badge gap">{score.failed} missed</span>
+            <span className="badge mine">{t('pr.solvedN', { n: score.solved })}</span>
+            <span className="badge gap">{t('pr.missedN', { n: score.failed })}</span>
           </div>
           <div className="progress">
             <div style={{ width: `${(n / count) * 100}%` }} />
           </div>
           <div className="eg-wide-only">
             <div className="small muted">
-              Puzzle test · {LEVEL_LABEL[test.level]}
-              {puzzle ? (puzzle.course ? ` · ${puzzle.course.source}` : ` · rated ${puzzle.rating}`) : ''}
+              {t('epz.test', { level: LEVEL_LABEL[test.level] })}
+              {puzzle ? ' · ' + (puzzle.course ? puzzle.course.source : t('pr.rated', { n: puzzle.rating })) : ''}
             </div>
             <h2 style={{ fontSize: 20, margin: '2px 0 0' }}>{test.title}</h2>
           </div>
           <div className="muted eg-wide-only">{test.about}</div>
-          {phase === 'loading' && <div className="small muted">Fetching a puzzle…</div>}
+          {phase === 'loading' && <div className="small muted">{t('epz.fetching')}</div>}
           {phase === 'error' && (
             <div className="feedback bad stack" style={{ gap: 8 }}>
               <span>{error}</span>
               <div>
                 <button className="btn sm" onClick={() => void load()}>
-                  <Icon name="refresh" size={14} /> Try again
+                  <Icon name="refresh" size={14} /> {t('egr.retry')}
                 </button>
               </div>
             </div>
           )}
           {(phase === 'play' || phase === 'opponent') && (
-            <div className="feedback info eg-wide-only">{sideToMove(side)} to move: find the best move.</div>
+            <div className="feedback info eg-wide-only">{t('pr.toMoveFull', { side: sideToMove(side) })}</div>
           )}
           {note && <div className={`feedback ${st.current.failed ? 'bad' : 'info'}`}>{note}</div>}
-          {phase === 'solved' && <div className="feedback good">Solved at the first try.</div>}
-          {phase === 'failed' && <div className="feedback bad">Not solved at the first try. It counts as a miss.</div>}
+          {phase === 'solved' && <div className="feedback good">{t('epz.solvedFirst')}</div>}
+          {phase === 'failed' && <div className="feedback bad">{t('epz.notSolvedFirst')}</div>}
           {puzzle?.course && (phase === 'solved' || phase === 'failed') && (
             <CourseNotes title={puzzle.course.title} source={puzzle.course.source} fen={puzzle.course.bookFen ?? puzzle.fen} sans={puzzle.course.sans} notes={puzzle.course.notes} />
           )}
           <div className="row wrap train-choices">
             {phase === 'solved' || phase === 'failed' ? (
               <button className="btn primary" onClick={next} autoFocus>
-                {n + 1 >= count ? 'Finish' : 'Next puzzle'} <Icon name="next" size={14} />
+                {n + 1 >= count ? t('pr.finish') : t('epz.nextPuzzle')} <Icon name="next" size={14} />
               </button>
             ) : (
               <>
-                <button className="btn" disabled={phase !== 'play'} onClick={hint} title="Hint (H): the piece to move">
-                  <Icon name="hint" size={14} /> Hint
+                <button className="btn" disabled={phase !== 'play'} onClick={hint} title={t('pr.hintTitle')}>
+                  <Icon name="hint" size={14} /> {t('pr.hint')}
                 </button>
                 <button className="btn ghost" disabled={phase !== 'play'} onClick={showSolution}>
-                  Show the move
+                  {t('pr.showMove')}
                 </button>
               </>
             )}
             <span className="spacer" />
             <button className="btn ghost" onClick={onExit}>
-              Stop
+              {t('pr.stop')}
             </button>
           </div>
           {puzzle && !puzzle.course && (
             <div className="small">
               <a href={lichessPuzzleUrl(puzzle.id)} target="_blank" rel="noopener noreferrer">
-                <Icon name="external" size={12} /> This puzzle on Lichess
+                <Icon name="external" size={12} /> {t('pr.onLichess')}
               </a>
             </div>
           )}
@@ -295,4 +296,4 @@ export function PuzzleSession({ test, count: asked, difficulty, onExit }: { test
   );
 }
 
-const sideToMove = (s: Side) => (s === 'white' ? 'White' : 'Black');
+const sideToMove = (s: Side) => t(s === 'white' ? 'hv.white' : 'hv.black');

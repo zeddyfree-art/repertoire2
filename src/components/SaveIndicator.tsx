@@ -4,20 +4,22 @@ import { flushLocal, useApp, useSaveState } from '../lib/store';
 import { flushGames } from '../lib/gamesStore';
 import { useUpdate } from '../lib/version';
 import { Icon } from './Icon';
+import { t, useLang } from '../lib/i18n';
 
-function ago(t: number | null): string {
-  if (!t) return '';
-  const s = (Date.now() - t) / 1000;
-  if (s < 60) return 'just now';
-  if (s < 3600) return `${Math.round(s / 60)} min ago`;
-  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+function ago(at: number | null): string {
+  if (!at) return '';
+  const s = (Date.now() - at) / 1000;
+  if (s < 60) return t('ago.now');
+  if (s < 3600) return t('ago.min', { n: Math.round(s / 60) });
+  if (s < 86400) return t('ago.h', { n: Math.round(s / 3600) });
   const d = Math.round(s / 86400);
-  return d === 1 ? 'yesterday' : `${d} days ago`;
+  return d === 1 ? t('ago.yesterday') : t('ago.days', { n: d });
 }
 
 /** Google gives a browser app one hour of access at a time, and asking again needs a tap. So when this device
  *  cannot sync (typically: a phone opened after a while), say so plainly: it may be showing old data. */
 export function SyncBanner() {
+  useLang();
   const status = useSync((s) => s.status);
   const lastSyncAt = useSync((s) => s.lastSyncAt);
   const showToast = useApp((s) => s.showToast);
@@ -37,18 +39,15 @@ export function SyncBanner() {
     <div className="sync-banner" role="status">
       <Icon name="cloud" size={18} />
       <div className="sync-banner-text">
-        <b>Not synced with Google Drive{lastSyncAt ? ` since ${ago(lastSyncAt)}` : ''}.</b>{' '}
-        <span className="muted">
-          Changes from your other devices are not on this one yet (and the other way round). Google asks you to confirm about
-          once an hour.
-        </span>
+        <b>{lastSyncAt ? t('banner.notSyncedSince', { ago: ago(lastSyncAt) }) : t('banner.notSynced')}</b>{' '}
+        <span className="muted">{t('banner.notSyncedHelp')}</span>
       </div>
       <div className="row" style={{ gap: 6 }}>
         <button className="btn primary sm" disabled={busy} onClick={sync}>
-          <Icon name="refresh" size={14} /> {busy ? 'Syncing…' : 'Sync now'}
+          <Icon name="refresh" size={14} /> {busy ? t('sync.syncing') : t('banner.syncNow')}
         </button>
         <button className="btn ghost sm" onClick={() => setLater(true)}>
-          Later
+          {t('banner.later')}
         </button>
       </div>
     </div>
@@ -57,6 +56,7 @@ export function SyncBanner() {
 
 /** A newer version of the app was published while this tab was open: reload to get it (what you did is saved first). */
 export function UpdateBanner() {
+  useLang();
   const available = useUpdate((s) => s.available);
   const [busy, setBusy] = useState(false);
   if (!available) return null;
@@ -69,12 +69,11 @@ export function UpdateBanner() {
     <div className="sync-banner update-banner" role="status">
       <Icon name="refresh" size={18} />
       <div className="sync-banner-text">
-        <b>A new version of the app is available.</b>{' '}
-        <span className="muted">This tab still runs an older one, which may not show everything your other devices have. Your work is saved first.</span>
+        <b>{t('banner.update')}</b> <span className="muted">{t('banner.updateHelp')}</span>
       </div>
       <div className="row" style={{ gap: 6 }}>
         <button className="btn primary sm" disabled={busy} onClick={reload}>
-          <Icon name="refresh" size={14} /> Reload
+          <Icon name="refresh" size={14} /> {t('banner.reload')}
         </button>
       </div>
     </div>
@@ -83,14 +82,15 @@ export function UpdateBanner() {
 
 /** Small status in the top bar: everything is saved on this device, and how Google Drive is doing. */
 export function SaveIndicator() {
+  useLang();
   const save = useSaveState();
   const sync = useSync();
   const setView = useApp((s) => s.setView);
 
   if (save.status === 'error') {
     return (
-      <button className="save-indicator bad" title={save.error ?? 'Could not save'} onClick={() => setView('settings')}>
-        <Icon name="x" size={14} /> <span className="label">Not saved</span>
+      <button className="save-indicator bad" title={save.error ?? t('ind.couldNotSave')} onClick={() => setView('settings')}>
+        <Icon name="x" size={14} /> <span className="label">{t('ind.notSaved')}</span>
       </button>
     );
   }
@@ -99,45 +99,46 @@ export function SaveIndicator() {
     sync.status === 'off' || sync.status === 'unconfigured'
       ? ''
       : sync.status === 'synced'
-        ? ` · Google Drive: synced ${ago(sync.lastSyncAt)}`.trimEnd()
+        ? t('ind.synced', { ago: ago(sync.lastSyncAt) }).trimEnd()
         : sync.status === 'syncing'
-          ? ' · Google Drive: syncing…'
+          ? t('ind.syncing')
           : sync.status === 'pending'
-            ? ' · Google Drive: changes waiting to upload'
+            ? t('ind.pending')
             : sync.status === 'needs-auth'
-              ? ' · Google Drive: paused, click the cloud to reconnect'
-              : ` · Google Drive: ${sync.error ?? 'sync error'}`;
+              ? t('ind.needsAuth')
+              : t('ind.error', { error: sync.error ?? t('ind.syncError') });
 
   return (
-    <span className={`save-indicator ${save.status}`} title={`Saved on this device automatically${drive}`} role="status">
-      <Icon name="check" size={14} /> <span className="label">{save.status === 'saving' ? 'Saving…' : 'Saved'}</span>
+    <span className={`save-indicator ${save.status}`} title={t('ind.title', { drive })} role="status">
+      <Icon name="check" size={14} /> <span className="label">{t(save.status === 'saving' ? 'ind.saving' : 'ind.saved')}</span>
     </span>
   );
 }
 
 /** Toast text after a save. */
 export function saveMessage(r: SaveResult): string {
-  if (!r.local) return 'Could not save on this device. Download a backup from Settings.';
+  if (!r.local) return t('save.noLocal');
   switch (r.drive) {
     case 'synced':
-      return 'Progress saved and synced to Google Drive';
+      return t('save.synced');
     case 'needs-auth':
-      return 'Progress saved on this device. Google Drive sync is paused: reconnect with the cloud icon.';
+      return t('save.needsAuth');
     case 'error':
-      return `Progress saved on this device. Google Drive sync failed${r.error ? `: ${r.error}` : ''}`;
+      return t('save.error', { error: r.error ? `: ${r.error}` : '' });
     default:
-      return 'Progress saved';
+      return t('save.saved');
   }
 }
 
 /** Shown when a training session ends. The Google Drive part follows the live sync state, so it turns
  *  green as soon as a reconnect has uploaded the progress. */
 export function SavedNote({ state }: { state: SaveResult | 'saving' | null }) {
+  useLang();
   const showToast = useApp((s) => s.showToast);
   const live = useSync((s) => s.status);
   const error = useSync((s) => s.error);
   const [busy, setBusy] = useState(false);
-  if (!state || state === 'saving') return <div className="small faint">Saving your progress…</div>;
+  if (!state || state === 'saving') return <div className="small faint">{t('save.saving')}</div>;
   const drive = state.drive === 'off' || state.drive === 'unconfigured' ? 'off' : live;
   const reconnect = async () => {
     setBusy(true);
@@ -147,16 +148,16 @@ export function SavedNote({ state }: { state: SaveResult | 'saving' | null }) {
   return (
     <div className="save-note small">
       <span className={state.local ? 'ok' : 'bad'}>
-        {state.local ? '✓ Progress saved on this device' : '⚠ Could not save on this device (download a backup in Settings)'}
+        {t(state.local ? 'save.local' : 'save.localFail')}
       </span>
-      {drive === 'synced' && <span className="ok"> · synced to Google Drive</span>}
-      {(drive === 'syncing' || drive === 'pending') && <span className="muted"> · syncing to Google Drive…</span>}
-      {drive === 'error' && <span className="bad"> · Google Drive sync failed{error ? `: ${error}` : ''}</span>}
+      {drive === 'synced' && <span className="ok">{t('save.driveSynced')}</span>}
+      {(drive === 'syncing' || drive === 'pending') && <span className="muted">{t('save.driveSyncing')}</span>}
+      {drive === 'error' && <span className="bad">{t('save.driveFail', { error: error ? `: ${error}` : '' })}</span>}
       {drive === 'needs-auth' && (
         <>
-          <span className="warn"> · not synced to Google Drive yet </span>
+          <span className="warn">{t('save.notYet')}</span>
           <button className="btn sm" disabled={busy} onClick={reconnect}>
-            {busy ? 'Syncing…' : 'Sync now'}
+            {busy ? t('sync.syncing') : t('save.syncNow')}
           </button>
         </>
       )}

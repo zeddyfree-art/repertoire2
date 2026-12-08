@@ -1,3 +1,4 @@
+import { t } from './i18n';
 // Google Drive access from the browser: Google Identity Services (token model) plus
 // the Drive REST API. Uses the `drive.file` scope: the app can only see files it
 // created itself (a "Repertoire app" folder in the user's Drive), and Google does
@@ -94,7 +95,7 @@ function loadGis(): Promise<void> {
     s.onload = () => resolve();
     s.onerror = () => {
       gis = null;
-      reject(new Error('Could not load Google sign-in.'));
+      reject(new Error(t('ms.gsiLoad')));
     };
     document.head.appendChild(s);
   });
@@ -135,7 +136,7 @@ export function clearToken() {
  *  After the first consent the popup closes by itself. Tokens last one hour. */
 export function requestToken(opts: { firstTime?: boolean; hint?: string } = {}): Promise<string> {
   const clientId = googleClientId();
-  if (!clientId) return Promise.reject(new Error('Google Drive is not configured for this site.'));
+  if (!clientId) return Promise.reject(new Error(t('ms.driveNotConfigured')));
   // When the script is already there, open the popup right away, still inside the click: Safari on
   // iPhone blocks popups that open after waiting for something.
   if (window.google?.accounts?.oauth2) return openTokenPopup(clientId, opts);
@@ -148,12 +149,12 @@ function openTokenPopup(clientId: string, opts: { firstTime?: boolean; hint?: st
       client_id: clientId,
       scope: SCOPE,
       callback: (r) => {
-        if (r.error || !r.access_token) return reject(new Error(r.error_description || r.error || 'Google login failed'));
+        if (r.error || !r.access_token) return reject(new Error(r.error_description || r.error || t('ms.loginFailed')));
         storeToken(r.access_token, r.expires_in ?? 3600);
         resolve(r.access_token);
       },
       error_callback: (e) =>
-        reject(new Error(e.type === 'popup_closed' ? 'Google login window was closed.' : e.message || 'Google login failed')),
+        reject(new Error(e.type === 'popup_closed' ? t('ms.loginClosed') : e.message || t('ms.loginFailed'))),
     });
     client.requestAccessToken({ prompt: opts.firstTime ? 'consent' : '', login_hint: opts.hint });
   });
@@ -178,7 +179,7 @@ async function api<T>(url: string, init: RequestInit = {}, as: 'json' | 'text' =
   const token = validToken();
   if (!token) throw new DriveAuthError();
   const res = await fetch(url, { ...init, headers: { ...(init.headers ?? {}), Authorization: `Bearer ${token}` } }).catch(() => {
-    throw new Error('Could not reach Google Drive.');
+    throw new Error(t('ms.driveUnreachable'));
   });
   if (res.status === 401) {
     clearToken();
@@ -186,7 +187,7 @@ async function api<T>(url: string, init: RequestInit = {}, as: 'json' | 'text' =
   }
   if (!res.ok) {
     const body = await res.text().catch(() => '');
-    const e = new Error(`Google Drive error ${res.status}${body ? `: ${body.slice(0, 160)}` : ''}`);
+    const e = new Error(`${t('ms.driveError', { status: res.status })}${body ? `: ${body.slice(0, 160)}` : ''}`);
     (e as Error & { status?: number }).status = res.status;
     throw e;
   }

@@ -8,6 +8,7 @@
 //    threat you missed.
 // 4. If Maia is downloaded, it says how many players at your rating would find a good move (learnable?).
 import { create } from 'zustand';
+import { t } from './i18n';
 import { keyToFen, posFromFen, sanToUci, START_KEY, type Side } from './chess';
 import { StockfishEngine, type EngineLine } from './engine';
 import { pvToSan, scoreCp } from './evaluate';
@@ -291,7 +292,7 @@ export function kickQueue() {
             if (stopCurrent && !halted()) continue; // skipped: on to the next game
             break;
           }
-          useAnalysisQueue.setState({ error: `Could not analyse a game: ${(e as Error).message}` });
+          useAnalysisQueue.setState({ error: t('ms.analyseFail', { msg: (e as Error).message }) });
           break;
         }
       }

@@ -2,6 +2,7 @@
 // move a player of a given rating would make. One 45 MB model covers 600–2600.
 // The worker downloads it once, caches it in IndexedDB and runs it with ONNX Runtime.
 import { create } from 'zustand';
+import { t } from './i18n';
 import { createStore, del, keys } from 'idb-keyval';
 import { keyToFen, posFromFen } from './chess';
 import { decodePolicy, decodeValue, encodeBoard, legalMoves, type MovePrediction } from './maiaEncoding';
@@ -80,7 +81,7 @@ export function loadMaia(): Promise<void> {
     };
     w.onerror = (e) => {
       e.preventDefault();
-      const message = `Maia stopped working${e.message ? ` (${e.message})` : ''}. Please try again.`;
+      const message = t('ms.maiaStopped', { detail: e.message ? ` (${e.message})` : '' });
       reset(message);
       if (!loaded) reject(new Error(message));
     };
@@ -120,7 +121,7 @@ export async function maiaPredict(positionKey: string, eloSelf: number, eloOppo:
   const out = await new Promise<{ move: Float32Array; value: Float32Array }>((resolve, reject) => {
     const timer = setTimeout(() => {
       pending.delete(id);
-      reject(new Error('Maia did not answer in time. Please try again.'));
+      reject(new Error(t('ms.maiaTimeout')));
     }, TIMEOUT_MS);
     pending.set(id, {
       resolve: (r) => (clearTimeout(timer), resolve(r)),

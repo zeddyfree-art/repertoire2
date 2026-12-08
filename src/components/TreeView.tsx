@@ -26,6 +26,7 @@ import { GAP_SHARE } from './BuildView';
 import { ChoiceDialog, type Choice } from './Dialog';
 import { formatPct } from './ExplorerPanel';
 import { Icon } from './Icon';
+import { rich, t, useLang } from '../lib/i18n';
 
 const BOX_H = 22;
 const PAD = 16;
@@ -121,6 +122,7 @@ function boxWidth(label: string, extra?: string) {
 }
 
 export function TreeView() {
+  useLang();
   const rep = useApp(activeRep)!;
   const profile = useApp(activeProfile)!;
   const { updateRep, showToast, undoLast, goToKey } = useApp.getState();
@@ -245,7 +247,7 @@ export function TreeView() {
       x: 0,
       y: 0,
       w: 56,
-      label: 'Start',
+      label: t('tv2.start'),
       node: null,
       open: true,
       children: rootChildren,
@@ -337,27 +339,22 @@ export function TreeView() {
   const askPrune = (n: TreeNode) => {
     const impact = deletionImpact(rep, n.from, n.uci);
     setDialog({
-      title: `Prune branch ${moveNumber(n.ply, true)}${n.san}?`,
+      title: t('tv2.pruneTitle', { move: `${moveNumber(n.ply, true)}${n.san}` }),
       body: (
         <>
-          This removes <b>{impact.moves}</b> {impact.moves === 1 ? 'move' : 'moves'}
-          {impact.cards > 0 && (
-            <>
-              {' '}
-              and <b>{impact.cards}</b> training card{impact.cards === 1 ? '' : 's'}
-            </>
-          )}
-          . Positions you also reach through another move order are kept.
+          {rich('tv2.pruneBody', { moves: impact.moves })}
+          {impact.cards > 0 && rich('bv.deleteCards', { cards: impact.cards })}
+          {t('tv2.pruneEnd')}
         </>
       ),
       choices: [
         {
-          label: 'Prune',
+          label: t('tv2.prune'),
           kind: 'danger',
           run: () => {
-            updateRep(rep.id, (r) => deleteMove(r, n.from, n.uci), `pruned branch ${n.san}`);
+            updateRep(rep.id, (r) => deleteMove(r, n.from, n.uci), t('tv2.undoPruned', { san: n.san }));
             setSelected(null);
-            showToast(`Branch pruned (${impact.moves} ${impact.moves === 1 ? 'move' : 'moves'})`, { label: 'Undo', run: undoLast });
+            showToast(t('tv2.pruned', { n: impact.moves }), { label: t('tr.undo'), run: undoLast });
           },
         },
       ],
@@ -495,7 +492,7 @@ export function TreeView() {
     <div className="tree-layout">
       <div className="card" style={{ overflow: 'hidden' }}>
         <div className="tree-toolbar">
-          <span className="muted small">Open to move</span>
+          <span className="muted small">{t('tv2.openTo')}</span>
           <button className="btn sm icon" onClick={() => (setDepth((d) => Math.max(2, d - 2)), setToggled(new Set()))}>
             −
           </button>
@@ -505,31 +502,31 @@ export function TreeView() {
           <button className="btn sm icon" onClick={() => (setDepth((d) => d + 2), setToggled(new Set()))}>
             +
           </button>
-          <button className="btn sm ghost" onClick={() => (setDepth(200), setToggled(new Set()))} title="Expand all">
-            <Icon name="expand" size={14} /> all
+          <button className="btn sm ghost" onClick={() => (setDepth(200), setToggled(new Set()))} title={t('tv2.expand')}>
+            <Icon name="expand" size={14} /> {t('tv2.all')}
           </button>
-          <button className="btn sm ghost" onClick={() => setToggled(new Set(allIds().filter((id) => byId.get(id)!.ply < depth - 1)))} title="Collapse all">
-            <Icon name="collapse" size={14} /> collapse
+          <button className="btn sm ghost" onClick={() => setToggled(new Set(allIds().filter((id) => byId.get(id)!.ply < depth - 1)))} title={t('tv2.collapseAll')}>
+            <Icon name="collapse" size={14} /> {t('tv2.collapse')}
           </button>
           <span className="spacer" />
           <select className="input" style={{ height: 28 }} value={highlight} onChange={(e) => setHighlight(e.target.value as Highlight)}>
-            <option value="none">Highlight…</option>
-            <option value="due">Due for review</option>
-            <option value="flags">Engine doubts (?!, ?, ??)</option>
-            <option value="rare">Rare moves (&lt;2%)</option>
+            <option value="none">{t('tv2.highlight')}</option>
+            <option value="due">{t('tv2.due')}</option>
+            <option value="flags">{t('tv2.flags')}</option>
+            <option value="rare">{t('tv2.rare')}</option>
           </select>
           <label className="row small" style={{ gap: 4 }}>
-            <input type="checkbox" checked={showGaps} onChange={(e) => setShowGaps(e.target.checked)} /> gaps
+            <input type="checkbox" checked={showGaps} onChange={(e) => setShowGaps(e.target.checked)} /> {t('tv2.gaps')}
           </label>
-          <label className="row small" style={{ gap: 4 }} title="Opening names where a branch starts a named opening">
-            <input type="checkbox" checked={showNames} onChange={(e) => setShowNames(e.target.checked)} /> names
+          <label className="row small" style={{ gap: 4 }} title={t('tv2.namesTitle')}>
+            <input type="checkbox" checked={showNames} onChange={(e) => setShowNames(e.target.checked)} /> {t('tv2.names')}
           </label>
           <span className="tree-tools">
             <button
               className={`btn sm icon ${orientation === 'lr' ? 'on' : ''}`}
               aria-pressed={orientation === 'lr'}
               onClick={() => setOrientation('lr')}
-              title="Left to right"
+              title={t('tv2.lr')}
             >
               <Icon name="next" size={15} />
             </button>
@@ -537,22 +534,22 @@ export function TreeView() {
               className={`btn sm icon ${orientation === 'td' ? 'on' : ''}`}
               aria-pressed={orientation === 'td'}
               onClick={() => setOrientation('td')}
-              title="Top down"
+              title={t('tv2.td')}
             >
               <Icon name="next" size={15} className="rot90" />
             </button>
           </span>
           <span className="tree-tools">
-            <button className="btn sm icon" onClick={() => zoomTo(zoom / 1.25)} disabled={zoom <= MIN_ZOOM} title="Zoom out (Ctrl + scroll, or pinch)">
+            <button className="btn sm icon" onClick={() => zoomTo(zoom / 1.25)} disabled={zoom <= MIN_ZOOM} title={t('tv2.zoomOut')}>
               <Icon name="zoomOut" size={16} />
             </button>
-            <button className="btn sm ghost num zoom-pct" onClick={() => zoomTo(1)} title="Back to 100%">
+            <button className="btn sm ghost num zoom-pct" onClick={() => zoomTo(1)} title={t('tv2.zoom100')}>
               {Math.round(zoom * 100)}%
             </button>
-            <button className="btn sm icon" onClick={() => zoomTo(zoom * 1.25)} disabled={zoom >= MAX_ZOOM} title="Zoom in (Ctrl + scroll, or pinch)">
+            <button className="btn sm icon" onClick={() => zoomTo(zoom * 1.25)} disabled={zoom >= MAX_ZOOM} title={t('tv2.zoomIn')}>
               <Icon name="zoomIn" size={16} />
             </button>
-            <button className="btn sm icon" onClick={fit} title="Fit the whole tree">
+            <button className="btn sm icon" onClick={fit} title={t('tv2.fit')}>
               <Icon name="fit" size={15} />
             </button>
           </span>
@@ -575,7 +572,7 @@ export function TreeView() {
         >
           {tree.length === 0 ? (
             <div className="empty" style={{ margin: 24 }}>
-              This repertoire is still empty. Add moves in <b>Build</b> or import a PGN.
+              {rich('tv2.empty')}
             </div>
           ) : (
             <svg
@@ -598,9 +595,13 @@ export function TreeView() {
                         goToKey(parentKey);
                       }}
                     >
-                      <title>{`Not prepared: ${ln.ghost.san} — played in ${formatPct(ln.ghost.share)} of the games here${
-                        ln.ghost.reach !== undefined ? `, about ${formatPct(ln.ghost.reach)} of all your games (the share the Check counts)` : ''
-                      }. Click to open.`}</title>
+                      <title>
+                        {t('tv2.ghost', {
+                          san: ln.ghost.san,
+                          pct: formatPct(ln.ghost.share),
+                          reach: ln.ghost.reach !== undefined ? t('tv2.ghostReach', { pct: formatPct(ln.ghost.reach) }) : '',
+                        })}
+                      </title>
                       <rect width={ln.w} height={BOX_H} rx={6} />
                       <text x={8} y={15}>
                         {ln.label} <tspan className="size-label">{formatPct(ln.ghost.share)}</tspan>
@@ -700,37 +701,36 @@ export function TreeView() {
             ) : (
               <div className="help">
                 <span className="desktop-only">
-                  Click a move to select it; double-click to open it on the build board. Hover over the tree to preview positions.
-                  Prune the selected branch with <span className="kbd">Delete</span>.
+                  {rich('tv2.helpDesktop')}
                 </span>
-                <span className="touch-only">Tap a move to see its position, with what you can do there.</span>
+                <span className="touch-only">{t('tv2.helpTouch')}</span>
               </div>
             )}
           </div>
         </div>
         <div className="card card-pad stack" style={{ gap: 8 }}>
-          <h3>Legend</h3>
+          <h3>{t('tv2.legend')}</h3>
           <div className="legend" style={{ flexDirection: 'column', gap: 6 }}>
             <span>
               <i style={{ background: 'var(--mine-soft)', border: '1.5px solid var(--mine)' }} />
-              Your move (a training card)
+              {t('tv2.lMine')}
             </span>
             <span>
               <i style={{ background: 'var(--surface)', border: '1.5px solid var(--opp)' }} />
-              Opponent move · % = how often it is played
+              {t('tv2.lOpp')}
             </span>
             <span>
               <i style={{ background: 'var(--gap-soft)', border: '1.5px dashed var(--gap)' }} />
-              Gap: played often, not prepared
+              {t('tv2.lGap')}
             </span>
             <span>
-              <i style={{ border: '1.5px dashed var(--faint)' }} />↪ Transposition (continued elsewhere)
+              <i style={{ border: '1.5px dashed var(--faint)' }} />{t('tv2.lTransposition')}
             </span>
             <span>
               <i style={{ background: 'var(--due)', borderRadius: '50%' }} />
-              Due for review
+              {t('tv2.lDue')}
             </span>
-            <span>Line thickness = popularity (Lichess database)</span>
+            <span>{t('tv2.lThickness')}</span>
           </div>
         </div>
       </div>
@@ -825,6 +825,7 @@ function NodeDetails({
   onOpen: () => void;
   onPrune: () => void;
 }) {
+  useLang();
   const path = useMemo(() => {
     // Reconstruct the line by walking the tree down to this node.
     const find = (ns: TreeNode[], acc: string[]): string[] | null => {
@@ -861,19 +862,17 @@ function NodeDetails({
     <>
       <div style={{ fontWeight: 600 }}>{formatLine(path)}</div>
       <div className="row wrap">
-        <span className={`badge ${isMine(rep, node.from) ? 'mine' : 'opp'}`}>{isMine(rep, node.from) ? 'your move' : 'opponent'}</span>
-        <span className="badge" title={`${node.size} half-moves`}>
-          {toMoves(node.size)} {toMoves(node.size) === 1 ? 'move' : 'moves'} in branch
+        <span className={`badge ${isMine(rep, node.from) ? 'mine' : 'opp'}`}>{t(isMine(rep, node.from) ? 'tv2.yourMove' : 'tv2.opponent')}</span>
+        <span className="badge" title={t('tv2.halfMoves', { n: node.size })}>
+          {t('tv2.inBranch', { n: toMoves(node.size) })}
         </span>
-        <span className="badge">
-          {node.leaves} {node.leaves === 1 ? 'line' : 'lines'}
-        </span>
-        {cards > 0 && <span className="badge accent">{cards} cards</span>}
-        {due > 0 && <span className="badge due">{due} due</span>}
-        {share !== undefined && <span className="badge">{formatPct(share)} played</span>}
+        <span className="badge">{node.leaves} {t('lr.lines', { n: node.leaves })}</span>
+        {cards > 0 && <span className="badge accent">{t('tv2.cards', { n: cards })}</span>}
+        {due > 0 && <span className="badge due">{t('tv2.dueN', { n: due })}</span>}
+        {share !== undefined && <span className="badge">{t('tv2.played', { pct: formatPct(share) })}</span>}
         {flag && lossLabel(flag.loss).tone !== 'ok' && (
           <span className="badge gap">
-            −{(flag.loss / 100).toFixed(1)} · better {flag.bestSan}
+            −{(flag.loss / 100).toFixed(1)} · {t('tv2.better', { san: flag.bestSan })}
           </span>
         )}
         {(symbols.move || symbols.rest) && (
@@ -881,21 +880,21 @@ function NodeDetails({
             {symbols.move} {symbols.rest}
           </span>
         )}
-        {node.transposition && <span className="badge">transposition</span>}
+        {node.transposition && <span className="badge">{t('tv2.transposition')}</span>}
       </div>
       {comment && <div className="comment-text small muted">{comment}</div>}
       <div className="row wrap">
         <button className="btn primary" onClick={onOpen}>
-          <Icon name="board" size={16} /> Open on board
+          <Icon name="board" size={16} /> {t('tv2.open')}
         </button>
-        <button className="btn" onClick={() => trainFrom(node.to)} title="Train the branch that starts here">
-          <Icon name="train" size={16} /> Train from here
+        <button className="btn" onClick={() => trainFrom(node.to)} title={t('bv.trainTitle')}>
+          <Icon name="train" size={16} /> {t('bv.trainHere')}
         </button>
-        <button className="btn" onClick={() => playFrom(findPath(rep, node.to) ?? [])} title="Play a practice game from this position">
-          <Icon name="play" size={16} /> Play from here
+        <button className="btn" onClick={() => playFrom(findPath(rep, node.to) ?? [])} title={t('bv.playTitle')}>
+          <Icon name="play" size={16} /> {t('bv.playHere')}
         </button>
         <button className="btn danger" onClick={onPrune}>
-          <Icon name="scissors" size={16} /> Prune branch
+          <Icon name="scissors" size={16} /> {t('tv2.pruneBranch')}
         </button>
       </div>
     </>

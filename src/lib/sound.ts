@@ -1,6 +1,7 @@
 // Sounds for moves and games: the free SFX sound set Enigmahack made for Lichess (AGPL-3.0-or-later; see
 // public/sounds/README.md), or "Wood", made in the browser (woodSound.ts, from Rookahead). Chosen in Settings,
 // remembered per device (a set chosen earlier that is no longer here falls back to SFX).
+import { localized } from './i18n';
 import type { PlayedMove } from './chess';
 import { playWood, woodMoveKind } from './woodSound';
 
@@ -8,7 +9,7 @@ export const SOUND_SETS = ['sfx', 'wood'] as const;
 export type SoundSet = (typeof SOUND_SETS)[number] | 'off';
 export type SoundName = 'Move' | 'Capture' | 'Check' | 'GenericNotify' | 'LowTime' | 'Victory' | 'Defeat' | 'Draw';
 
-export const SOUND_SET_NAMES: Record<SoundSet, string> = { sfx: 'SFX', wood: 'Wood', off: 'Off' };
+export const SOUND_SET_NAMES = localized<SoundSet>('sound');
 
 const KEY = 'repertoire2-sound-set';
 

@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { t } from '../lib/i18n';
 
 interface Props {
   children: ReactNode;
@@ -23,11 +24,8 @@ export class ErrorBoundary extends Component<Props, { error: Error | null }> {
     const details = `${error.name}: ${error.message}\n${(error.stack ?? '').split('\n').slice(0, 6).join('\n')}\n\n${navigator.userAgent}`;
     return (
       <div style={{ maxWidth: 640, margin: '40px auto' }} className="card card-pad stack">
-        <h2>Something went wrong</h2>
-        <div className="muted">
-          This screen hit an error. Your data is safe. You can go back, or reload the page. If it keeps happening, copy the
-          details below and send them to whoever maintains the app.
-        </div>
+        <h2>{t('eb.title')}</h2>
+        <div className="muted">{t('eb.text')}</div>
         <pre className="small" style={{ whiteSpace: 'pre-wrap', background: 'var(--surface-2)', padding: 10, borderRadius: 8, overflow: 'auto' }}>
           {details}
         </pre>
@@ -39,13 +37,13 @@ export class ErrorBoundary extends Component<Props, { error: Error | null }> {
               this.props.onReset?.();
             }}
           >
-            Back to overview
+            {t('eb.back')}
           </button>
           <button className="btn" onClick={() => location.reload()}>
-            Reload
+            {t('eb.reload')}
           </button>
           <button className="btn ghost" onClick={() => navigator.clipboard?.writeText(details)}>
-            Copy details
+            {t('eb.copy')}
           </button>
         </div>
       </div>

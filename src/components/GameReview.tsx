@@ -4,6 +4,7 @@ import {
   explainMoment,
   formatEval,
   JUDGMENT_NAMES,
+  PHASE_NAMES,
   JUDGMENT_SYMBOLS,
   moveNo,
   PHASES,
@@ -14,7 +15,7 @@ import {
 } from '../lib/analysis';
 import { needsAnalysis, pauseQueue, useAnalysisQueue } from '../lib/analyzer';
 import { lichessAnalysisUrl, moveFromBoard, playSan, playUci, sanToUci, START_KEY, uciToArrow, type Side } from '../lib/chess';
-import { formatClock, formatDate, gameLabel, gameLine, moveTime, opponentOf, SPEED_NAMES, type PlayedGame } from '../lib/games';
+import { formatClock, formatDate, gameLabel, terminationName, gameLine, moveTime, opponentOf, SPEED_NAMES, type PlayedGame } from '../lib/games';
 import { useGames, useRatings } from '../lib/gamesStore';
 import { CATEGORY_NAMES, showRating } from '../lib/rating';
 import { useKey, useScrollToTop } from '../lib/hooks';
@@ -24,6 +25,7 @@ import { positionKeys, prepCheck } from '../lib/insights';
 import { movesAt } from '../lib/repertoire';
 import { scopedReps, useScopeOf } from '../lib/repScope';
 import { RepScopePicker } from './RepScopePicker';
+import { rich, t, useLang } from '../lib/i18n';
 import { DeviationButtons } from './GameActions';
 import { useGames as useGamesStore } from '../lib/gamesStore';
 import { THEME_HINT, themesOf } from '../lib/themes';
@@ -54,6 +56,7 @@ const engineArrow = (uci: string): Shape => {
 
 export function GameReview({ game }: { game: PlayedGame }) {
   const { openGame, openLine, playFrom, addMistakes, deleteMistakes, restoreMistakes, showToast } = useApp.getState();
+  useLang();
   useScrollToTop();
   const mistakes = useApp((s) => s.data.mistakes);
   const hasRep = useApp((s) => s.data.repertoires.some((r) => r.profileId === game.profileId));
@@ -176,21 +179,21 @@ export function GameReview({ game }: { game: PlayedGame }) {
     const existing = (mistakes ?? []).find((c) => c.id === id);
     if (existing) {
       deleteMistakes([id]);
-      showToast('Removed from My mistakes', { label: 'Undo', run: () => restoreMistakes([existing]) });
+      showToast(t('gr.removed'), { label: t('tr.undo'), run: () => restoreMistakes([existing]) });
     } else {
       addMistakes([cardFromMoment(game, m, rating)]);
       if (game.dismissed?.includes(m.ply)) useGames.getState().updateGame(game.id, (g) => ({ ...g, dismissed: g.dismissed?.filter((p) => p !== m.ply) }));
-      showToast('Added to Train → My mistakes');
+      showToast(t('gr.added'));
     }
   };
 
   const playFromHere = (p: number, after?: string) => {
     const start = line.slice(0, p);
-    let label = `${gameLabel(game)}, before ${moveNo(p)}`;
+    let label = t('gr.before', { game: gameLabel(game), move: moveNo(p) });
     if (after) {
       const m = playSan(keys[p], after);
       if (m) start.push(m);
-      label = `${gameLabel(game)}, after ${moveNo(p)}${after}`;
+      label = t('gr.after', { game: gameLabel(game), move: `${moveNo(p)}${after}` });
     }
     playFrom(start, { color: side, label, level: opponentOf(game).elo });
   };
@@ -198,7 +201,7 @@ export function GameReview({ game }: { game: PlayedGame }) {
   const deleteGame = () => {
     useGames.getState().deleteGames([game.id]);
     openGame(null);
-    showToast('Game deleted', { label: 'Undo', run: () => useGames.getState().restoreGames([game]) });
+    showToast(t('gr.deleted'), { label: t('tr.undo'), run: () => useGames.getState().restoreGames([game]) });
   };
 
   // A rated practice game: what it did to your rating. It stays (your rating is made of these games).
@@ -211,35 +214,35 @@ export function GameReview({ game }: { game: PlayedGame }) {
   };
 
   const clockLine = (m: KeyMoment) => {
-    const t = game.speed !== 'correspondence' ? moveTime(game, m.ply) : null;
-    return t ? (
+    const time = game.speed !== 'correspondence' ? moveTime(game, m.ply) : null;
+    return time ? (
       <div className="small muted">
-        You took {formatClock(t.spent)} for this move, with {formatClock(t.left)} left on your clock.
+        {t('gr.took', { spent: formatClock(time.spent), left: formatClock(time.left) })}
       </div>
     ) : null;
   };
   const momentNav = (m: KeyMoment) => (
     <div className="row">
       <button className="btn sm ghost" disabled={moments.indexOf(m) === 0} onClick={() => go(moments[moments.indexOf(m) - 1].ply)}>
-        <Icon name="prev" size={14} /> Previous moment
+        <Icon name="prev" size={14} /> {t('gr.prevMoment')}
       </button>
       <span className="spacer" />
       <button className="btn sm ghost" disabled={moments.indexOf(m) === moments.length - 1} onClick={() => go(moments[moments.indexOf(m) + 1].ply)}>
-        Next moment <Icon name="next" size={14} />
+        {t('gr.nextMoment')} <Icon name="next" size={14} />
       </button>
     </div>
   );
   // The second hint: the idea (a theme of the mistake), else how good the best move is.
   const ideaHint = (m: KeyMoment) => {
     const themes = themesOf({ key: keys[m.ply], side, played: line[m.ply].san, line: m.line, reply: m.reply, threat: m.threat, bestEval: m.bestEval });
-    return themes.length ? THEME_HINT[themes[0]] : `With the best move the position is ${formatEval(m.bestEval)}.`;
+    return themes.length ? THEME_HINT[themes[0]] : t('gr.bestIs', { eval: formatEval(m.bestEval) });
   };
 
   const opp = opponentOf(game);
   const sym = (i: number) => {
     const x = v[i];
     if (!x) return null;
-    if (x.miss) return <span className="sym bad" title="Miss">✕</span>;
+    if (x.miss) return <span className="sym bad" title={JUDGMENT_NAMES.miss}>✕</span>;
     if (!x.judgment) return null;
     return (
       <span className={`sym ${x.judgment === 'blunder' ? 'bad' : x.judgment}`} title={JUDGMENT_NAMES[x.judgment]}>
@@ -253,16 +256,16 @@ export function GameReview({ game }: { game: PlayedGame }) {
     <div className="card card-pad stack review-head" style={{ gap: 8 }}>
         <div className="row wrap">
           <button className="btn sm ghost" onClick={() => openGame(null)}>
-            <Icon name="prev" size={14} /> All games
+            <Icon name="prev" size={14} /> {t('gr.allGames')}
           </button>
           <span className="spacer" />
           {game.url && (
             <a className="btn sm ghost" href={game.url} target="_blank" rel="noreferrer">
-              <Icon name="external" size={14} /> {game.url.includes('lichess.org') ? 'On Lichess' : game.url.includes('chess.com') ? 'On Chess.com' : 'Original'}
+              <Icon name="external" size={14} /> {game.url.includes('lichess.org') ? t('gr.onLichess') : game.url.includes('chess.com') ? t('gr.onChesscom') : t('gr.original')}
             </a>
           )}
           {!ratingStep && (
-            <button className="btn sm icon ghost danger" onClick={deleteGame} title="Delete this game">
+            <button className="btn sm icon ghost danger" onClick={deleteGame} title={t('gr.deleteTitle')}>
               <Icon name="trash" size={15} />
             </button>
           )}
@@ -275,13 +278,14 @@ export function GameReview({ game }: { game: PlayedGame }) {
           </h2>
           <div className="small muted">
             {game.result}
-            {game.termination ? ` · ${game.termination}` : ''} · {formatDate(game.playedAt)}
+            {game.termination ? ` · ${terminationName(game.termination)}` : ''} · {formatDate(game.playedAt)}
             {game.speed ? ` · ${SPEED_NAMES[game.speed]}` : ''}
-            {game.opening ? ` · ${game.opening}` : ''} · you played {side}
+            {game.opening ? ` · ${game.opening}` : ''}
+            {t('gr.youPlayed', { side: t(side === 'white' ? 'side.white' : 'side.black') })}
           </div>
           {ratingStep && (
             <div className="small row wrap rating-result">
-              <span className="muted">Rated · {CATEGORY_NAMES[ratingStep.category]} rating</span>
+              <span className="muted">{t('gr.rated', { cat: CATEGORY_NAMES[ratingStep.category] })}</span>
               <span className="num">{Math.round(ratingStep.before)}</span>→
               <b className="num">{showRating({ rating: ratingStep.after, provisional: ratingStep.provisional })}</b>
               <RatingDiff before={ratingStep.before} after={ratingStep.after} />
@@ -302,27 +306,27 @@ export function GameReview({ game }: { game: PlayedGame }) {
           onMove={onMove}
         />
         <div className="row review-nav">
-          <button className="btn icon" onClick={() => go(0)} disabled={!!retry || pos === 0} title="Start (Home)">
+          <button className="btn icon" onClick={() => go(0)} disabled={!!retry || pos === 0} title={t('gr.startTitle')}>
             <Icon name="first" />
           </button>
-          <button className="btn icon" onClick={() => go(pos - 1)} disabled={!!retry || pos === 0} title="Back (←)">
+          <button className="btn icon" onClick={() => go(pos - 1)} disabled={!!retry || pos === 0} title={t('gr.backTitle')}>
             <Icon name="prev" />
           </button>
-          <span className="num small muted review-ply">{pos === 0 ? 'Start' : `${moveNo(pos - 1)}${line[pos - 1].san}`}</span>
-          <button className="btn icon" onClick={() => go(pos + 1)} disabled={!!retry || pos === n} title="Forward (→)">
+          <span className="num small muted review-ply">{pos === 0 ? t('gr.start') : `${moveNo(pos - 1)}${line[pos - 1].san}`}</span>
+          <button className="btn icon" onClick={() => go(pos + 1)} disabled={!!retry || pos === n} title={t('gr.fwdTitle')}>
             <Icon name="next" />
           </button>
-          <button className="btn icon" onClick={() => go(n)} disabled={!!retry || pos === n} title="End (End)">
+          <button className="btn icon" onClick={() => go(n)} disabled={!!retry || pos === n} title={t('gr.endTitle')}>
             <Icon name="last" />
           </button>
           <span className="spacer" />
-          <button className="btn icon" onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))} title="Flip board">
+          <button className="btn icon" onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))} title={t('gr.flip')}>
             <Icon name="flip" />
           </button>
         </div>
         {a && (
           <details className="graph-fold" open={graphOpen} onToggle={(e) => setGraphOpen((e.target as HTMLDetailsElement).open)}>
-            <summary className="small muted">Evaluation graph</summary>
+            <summary className="small muted">{t('gr.graph')}</summary>
             <EvalGraph evals={a.evals} current={pos} moves={game.moves} moments={moments} phases={phases} onSelect={go} />
             <EvalGraphLegend />
           </details>
@@ -334,7 +338,7 @@ export function GameReview({ game }: { game: PlayedGame }) {
           <div className="card card-pad stack">
             {queue.current === game.id ? (
               <>
-                <div>Analysing this game… {Math.round(queue.progress * 100)}%</div>
+                <div>{t('gr.analysing', { n: Math.round(queue.progress * 100) })}</div>
                 <div className="progress">
                   <div style={{ width: `${queue.progress * 100}%` }} />
                 </div>
@@ -342,16 +346,16 @@ export function GameReview({ game }: { game: PlayedGame }) {
             ) : (
               <div className="row wrap">
                 <span style={{ flex: 1 }}>
-                  {queue.paused ? 'Analysis is paused.' : queue.held ? 'Analysis waits while you play.' : `Waiting for analysis (${waitingBefore} in the queue).`}
+                  {queue.paused ? t('gr.paused') : queue.held ? t('gr.held') : t('gr.waiting', { n: waitingBefore })}
                 </span>
                 {queue.paused && (
                   <button className="btn sm" onClick={() => pauseQueue(false)}>
-                    Resume
+                    {t('gv.resume')}
                   </button>
                 )}
               </div>
             )}
-            <div className="help">You can step through the moves meanwhile.</div>
+            <div className="help">{t('gr.meanwhile')}</div>
           </div>
         ) : retry ? (
           <RetryPanel
@@ -383,20 +387,17 @@ export function GameReview({ game }: { game: PlayedGame }) {
               </span>
               <span className="spacer" />
               <span className="small faint">
-                {moments.indexOf(moment) + 1} of {moments.length}
+                {t('gr.of', { i: moments.indexOf(moment) + 1, n: moments.length })}
               </span>
             </div>
-            <div>
-              You played {moveNo(moment.ply)}
-              {line[moment.ply].san} here. There was a better move: can you find it?
-            </div>
+            <div>{t('gr.findQ', { move: `${moveNo(moment.ply)}${line[moment.ply].san}` })}</div>
             {clockLine(moment)}
             <div className="row wrap">
               <button className="btn primary" onClick={() => startRetry(moment)}>
-                <Icon name="target" size={16} /> Find a better move
+                <Icon name="target" size={16} /> {t('gr.findBtn')}
               </button>
               <button className="btn" onClick={() => show(moment.ply)}>
-                <Icon name="eye" size={16} /> Show the answer
+                <Icon name="eye" size={16} /> {t('gr.showAnswer')}
               </button>
             </div>
             {momentNav(moment)}
@@ -414,44 +415,44 @@ export function GameReview({ game }: { game: PlayedGame }) {
               </span>
               <span className="spacer" />
               <span className="small faint">
-                {moments.indexOf(moment) + 1} of {moments.length}
+                {t('gr.of', { i: moments.indexOf(moment) + 1, n: moments.length })}
               </span>
             </div>
             <ThemeChips
               themes={themesOf({ key: keys[moment.ply], side, played: line[moment.ply].san, line: moment.line, reply: moment.reply, threat: moment.threat, bestEval: moment.bestEval })}
             />
-            {explainMoment(moment, { played: line[moment.ply].san, previous: line[moment.ply - 1]?.san, rating }).map((t, i) => (
+            {explainMoment(moment, { played: line[moment.ply].san, previous: line[moment.ply - 1]?.san, rating }).map((text, i) => (
               <div key={i} className="small">
-                {t}
+                {text}
               </div>
             ))}
             {clockLine(moment)}
             <div className="small muted">
-              Board: <span className="key-white">white/black arrow</span> what you played, <span className="key-engine">violet</span> the engine’s move.
+              {rich('gr.boardKey', { arrow: <span className="key-white">{t('gr.arrow')}</span>, violet: <span className="key-engine">{t('gr.violet')}</span> })}
             </div>
             <div className="row wrap">
               <button className="btn" onClick={() => startRetry(moment)}>
-                <Icon name="target" size={16} /> Try it yourself
+                <Icon name="target" size={16} /> {t('gr.tryIt')}
               </button>
               <button className={`btn ${cardIds.has(mistakeId(game.profileId, keys[moment.ply])) ? 'mine' : ''}`} onClick={() => toggleCard(moment)}>
                 <Icon name={cardIds.has(mistakeId(game.profileId, keys[moment.ply])) ? 'check' : 'plus'} size={16} />{' '}
-                {cardIds.has(mistakeId(game.profileId, keys[moment.ply])) ? 'In My mistakes' : 'Train this'}
+                {cardIds.has(mistakeId(game.profileId, keys[moment.ply])) ? t('gr.inMistakes') : t('gr.trainThis')}
               </button>
             </div>
             <div className="row wrap" style={{ gap: 6 }}>
-              <button className="btn sm ghost" onClick={() => playFromHere(moment.ply, moment.best[0])} title="Play on from the better move against Maia">
-                <Icon name="play" size={14} /> Play {moment.best[0]} vs Maia
+              <button className="btn sm ghost" onClick={() => playFromHere(moment.ply, moment.best[0])} title={t('gr.playBetterTitle')}>
+                <Icon name="play" size={14} /> {t('gr.playBetter', { move: moment.best[0] })}
               </button>
-              <button className="btn sm ghost" onClick={() => playFromHere(moment.ply)} title="Play this position again against Maia">
-                <Icon name="play" size={14} /> Play from here
+              <button className="btn sm ghost" onClick={() => playFromHere(moment.ply)} title={t('gr.playHereTitle')}>
+                <Icon name="play" size={14} /> {t('gr.playHere')}
               </button>
               {hasRep && (
                 <button className="btn sm ghost" onClick={() => openLine(line.slice(0, moment.ply))}>
-                  <Icon name="board" size={14} /> Open in Build
+                  <Icon name="board" size={14} /> {t('gr.openBuild')}
                 </button>
               )}
               <a className="btn sm ghost" href={lichessAnalysisUrl(keys[moment.ply], side, moment.ply)} target="_blank" rel="noreferrer">
-                <Icon name="external" size={14} /> Analyse on Lichess
+                <Icon name="external" size={14} /> {t('tr.lichess')}
               </a>
             </div>
             {momentNav(moment)}
@@ -475,22 +476,22 @@ export function GameReview({ game }: { game: PlayedGame }) {
         {a && mine && theirs && (
           <details className="card card-pad stack acc-fold" style={{ gap: 8 }}>
             <summary>
-              <b>Accuracy</b>{' '}
+              <b>{t('gr.accuracy')}</b>{' '}
               <span className="muted small">
-                you {pctOf(mine.accuracy)} · {opp.name} {pctOf(theirs.accuracy)}
+                {t('gr.accSummary', { mine: pctOf(mine.accuracy), name: opp.name, theirs: pctOf(theirs.accuracy) })}
               </span>
             </summary>
             <table className="acc-table">
               <thead>
                 <tr>
                   <th />
-                  <th>You</th>
+                  <th>{t('gr.you')}</th>
                   <th>{opp.name}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td>Whole game</td>
+                  <td>{t('gr.whole')}</td>
                   <td className="num">
                     <b>{pctOf(mine.accuracy)}</b>
                   </td>
@@ -498,29 +499,29 @@ export function GameReview({ game }: { game: PlayedGame }) {
                 </tr>
                 {PHASES.map((p) => (
                   <tr key={p}>
-                    <td className="muted">{p[0].toUpperCase() + p.slice(1)}</td>
+                    <td className="muted">{PHASE_NAMES[p]}</td>
                     <td className="num">{pctOf(mine.byPhase[p])}</td>
                     <td className="num">{pctOf(theirs.byPhase[p])}</td>
                   </tr>
                 ))}
                 <tr>
-                  <td className="muted">Inaccuracies ?!</td>
+                  <td className="muted">{t('gr.inacc')}</td>
                   <td className="num">{mine.inaccuracies}</td>
                   <td className="num">{theirs.inaccuracies}</td>
                 </tr>
                 <tr>
-                  <td className="muted">Mistakes ?</td>
+                  <td className="muted">{t('gr.mist')}</td>
                   <td className="num">{mine.mistakes}</td>
                   <td className="num">{theirs.mistakes}</td>
                 </tr>
                 <tr>
-                  <td className="muted">Blunders ??</td>
+                  <td className="muted">{t('gr.blund')}</td>
                   <td className="num">{mine.blunders}</td>
                   <td className="num">{theirs.blunders}</td>
                 </tr>
                 <tr>
-                  <td className="muted" title="A mistake right after the opponent’s mistake: the chance was there and went by">
-                    Misses ✕
+                  <td className="muted" title={t('gr.missTitle')}>
+                    {t('gr.misses')}
                   </td>
                   <td className="num">{mine.misses}</td>
                   <td className="num">{theirs.misses}</td>
@@ -528,8 +529,7 @@ export function GameReview({ game }: { game: PlayedGame }) {
               </tbody>
             </table>
             <div className="help">
-              Lichess’ method: how much of your winning chances each move kept, weighted towards sharp positions. Analysed {a.from === 'lichess' ? 'by Lichess, checked here' : 'on this device'}
-              {a.maiaRating ? `; learnability by Maia at ${a.maiaRating}` : ''}.
+              {t('gr.method', { by: t(a.from === 'lichess' ? 'gr.byLichess' : 'gr.byDevice'), maia: a.maiaRating ? t('gr.maia', { n: a.maiaRating }) : '' })}
             </div>
           </details>
         )}
@@ -567,8 +567,8 @@ function OpeningCheck({ game }: { game: PlayedGame }) {
     return (
       <div className="opening-verdict stack">
         <div className="small">
-          <b>Repertoire:</b>{' '}
-          <span className="muted">{reps.length ? 'this game did not start in this preparation.' : `no repertoire with ${game.myColor} in play.`}</span>
+          <b>{t('oc.rep')}</b>{' '}
+          <span className="muted">{reps.length ? t('oc.notStarted') : t('oc.noRep', { side: t(game.myColor === 'white' ? 'side.white' : 'side.black') })}</span>
         </div>
         {picker}
       </div>
@@ -591,7 +591,7 @@ function OpeningCheck({ game }: { game: PlayedGame }) {
   if (check.kind === 'you-left') {
     text = (
       <>
-        You left your repertoire with <b>{moveNo(check.ply)}{check.played}</b>; it plays {check.expected.map((m) => `${moveNo(check.ply)}${m}`).join(' or ')}.
+        {rich('oc.youLeft', { move: `${moveNo(check.ply)}${check.played}`, moves: check.expected.map((m) => `${moveNo(check.ply)}${m}`).join(t('ga.or')) })}
       </>
     );
     const d = { game, ply: check.ply, key: keys[check.ply], line: game.moves.slice(0, check.ply), played: check.played, expected: check.expected, repId: owner(check.ply).id };
@@ -599,40 +599,40 @@ function OpeningCheck({ game }: { game: PlayedGame }) {
     action = decided ? (
       <div className="small muted row wrap" style={{ gap: 6 }}>
         <span>
-          {decided.choice === 'forgot' ? `Marked as forgotten: ${check.expected.join(' / ')} came back in your training.` : 'Marked as played on purpose.'}
+          {decided.choice === 'forgot' ? t('oc.forgotten', { moves: check.expected.join(' / ') }) : t('oc.onPurpose')}
         </span>
         <button className="btn sm ghost" onClick={() => useGamesStore.getState().updateGame(game.id, (g) => ({ ...g, prepChoice: undefined }))}>
-          Change
+          {t('oc.change')}
         </button>
-        {build(check.ply, 'Open in Build', check.ply)}
+        {build(check.ply, t('gr.openBuild'), check.ply)}
       </div>
     ) : (
       <div className="stack" style={{ gap: 4 }}>
-        <span className="small muted">Did you forget it, or play another move on purpose?</span>
+        <span className="small muted">{t('oc.forgetQ')}</span>
         <DeviationButtons d={d} />
       </div>
     );
   } else if (check.kind === 'opponent-left') {
     text = (
       <>
-        Your opponent left your preparation with <b>{moveNo(check.ply)}{check.played}</b>: you have no answer prepared to it.
+        {rich('oc.oppLeft', { move: `${moveNo(check.ply)}${check.played}` })}
       </>
     );
-    action = build(check.ply + 1, 'Prepare an answer', check.ply);
+    action = build(check.ply + 1, t('oc.prepare'), check.ply);
   } else if (check.ply >= game.moves.length) {
-    text = <>The whole game stayed in your repertoire.</>;
+    text = <>{t('oc.whole')}</>;
   } else {
     text = (
       <>
-        You followed your repertoire up to {moveNo(check.ply - 1)}{game.moves[check.ply - 1]}, where it ends.
+        {t('oc.followed', { move: `${moveNo(check.ply - 1)}${game.moves[check.ply - 1]}` })}
       </>
     );
-    action = build(check.ply, 'Extend in Build', check.ply - 1);
+    action = build(check.ply, t('oc.extend'), check.ply - 1);
   }
   return (
     <div className="opening-verdict stack">
       <div className="small">
-        <b>Repertoire{reps.length === 1 ? ` (${reps[0].name})` : ''}:</b> {text}
+        <b>{reps.length === 1 ? t('oc.repNamed', { name: reps[0].name }) : t('oc.rep')}</b> {text}
       </div>
       <div className="row wrap" style={{ gap: 8 }}>
         {action}
@@ -672,26 +672,26 @@ function PositionCard({
   const prev = pos > 0 ? line[pos - 1] : null;
   const bestBefore = pos > 0 ? a.best[pos - 1] : null;
   const bestSan = bestBefore && prev && bestBefore !== prev.uci ? playUci(keys[pos - 1], bestBefore)?.san : null;
-  const label = verdict?.miss ? 'Miss' : verdict?.judgment ? JUDGMENT_NAMES[verdict.judgment] : null;
+  const label = verdict?.miss ? JUDGMENT_NAMES.miss : verdict?.judgment ? JUDGMENT_NAMES[verdict.judgment] : null;
   return (
     <div className="card card-pad stack">
       <div className="row wrap">
-        <b>{prev ? `${moveNo(pos - 1)}${prev.san}` : 'Starting position'}</b>
+        <b>{prev ? `${moveNo(pos - 1)}${prev.san}` : t('tr.start')}</b>
         {label && <span className={`badge kind-${verdict?.miss ? 'miss' : verdict?.judgment}`}>{label}</span>}
         <span className="spacer" />
         <span className="num muted">{formatEval(a.evals[pos])}</span>
       </div>
-      {label && bestSan && <div className="small">The engine preferred {moveNo(pos - 1)}{bestSan}.</div>}
+      {label && bestSan && <div className="small">{t('gr.preferred', { move: `${moveNo(pos - 1)}${bestSan}` })}</div>}
       {justPlayed && (
         <div>
           <button className="btn sm primary" onClick={() => onGo(justPlayed.ply)}>
-            <Icon name="target" size={14} /> Review this mistake
+            <Icon name="target" size={14} /> {t('gr.reviewMistake')}
           </button>
         </div>
       )}
       {nextMoment && !justPlayed && (
         <div className="small muted">
-          Next of your mistakes:{' '}
+          {t('gr.nextMistake')}{' '}
           <a href="#" onClick={(e) => (e.preventDefault(), onGo(nextMoment.ply))}>
             {moveNo(nextMoment.ply)}
             {line[nextMoment.ply].san}
@@ -700,15 +700,15 @@ function PositionCard({
       )}
       <div className="row wrap" style={{ gap: 6 }}>
         <button className="btn sm ghost" onClick={onPlay}>
-          <Icon name="play" size={14} /> Play from here vs Maia
+          <Icon name="play" size={14} /> {t('gr.playHereVs')}
         </button>
         {onBuild && (
           <button className="btn sm ghost" onClick={onBuild}>
-            <Icon name="board" size={14} /> Open in Build
+            <Icon name="board" size={14} /> {t('gr.openBuild')}
           </button>
         )}
         <a className="btn sm ghost" href={lichessAnalysisUrl(keys[pos], side, pos)} target="_blank" rel="noreferrer">
-          <Icon name="external" size={14} /> Analyse on Lichess
+          <Icon name="external" size={14} /> {t('tr.lichess')}
         </a>
       </div>
     </div>
@@ -743,23 +743,23 @@ function RetryPanel({
   const finished = retry.state === 'solved' || retry.state === 'revealed';
   let feedback: React.ReactNode;
   let cls = 'info';
-  if (retry.state === 'try') feedback = <>You played {no}{played}. Find a better move.</>;
-  else if (retry.state === 'checking') feedback = <>Checking {retry.tried} with the engine…</>;
+  if (retry.state === 'try') feedback = <>{t('gr.tryFind', { move: `${no}${played}` })}</>;
+  else if (retry.state === 'checking') feedback = <>{t('mt.checking', { move: retry.tried ?? '' })}</>;
   else if (retry.state === 'wrong')
-    feedback = retry.tried === played ? <>That is what you played. Look for something better.</> : <>{retry.tried} is not good enough. Try again.</>;
+    feedback = retry.tried === played ? <>{t('gr.thatPlayed')}</> : <>{t('gr.notGood', { move: retry.tried ?? '' })}</>;
   else if (retry.state === 'solved') {
     cls = 'good';
     feedback = (
       <>
         {retry.tried}!{' '}
         {retry.tried === m.best[0]
-          ? 'That is the best move.'
+          ? t('gr.best')
           : retry.goodToo
-            ? `The engine rates it about as strong as ${m.best[0]}.`
-            : `Good too (the engine’s first choice is ${m.best[0]}).`}
+            ? t('mt.asStrong', { best: m.best[0] })
+            : t('mt.goodToo', { best: m.best[0] })}
       </>
     );
-  } else feedback = <>The move was {no}{m.best[0]}.</>;
+  } else feedback = <>{t('mt.wasMove', { move: `${no}${m.best[0]}` })}</>;
   if (retry.state === 'wrong') cls = 'bad';
   return (
     <div className="card card-pad stack">
@@ -767,49 +767,49 @@ function RetryPanel({
       {!finished && retry.hints > 0 && (
         <div className="small stack" style={{ gap: 2 }}>
           <div>
-            <span className="muted">Hint:</span> the piece to move is circled.
+            <span className="muted">{t('gr.hint')}</span> {t('gr.circled')}
           </div>
           {retry.hints > 1 && (
             <div>
-              <span className="muted">Hint:</span> {idea}
+              <span className="muted">{t('gr.hint')}</span> {idea}
             </div>
           )}
         </div>
       )}
       {finished && (
         <div className="small">
-          <span className="muted">Engine line: </span>
+          <span className="muted">{t('gr.engineLine')}</span>
           {no} {m.line.join(' ')}
         </div>
       )}
-      {finished && m.threat && <div className="small muted">The opponent threatened {m.threat[0]}.</div>}
+      {finished && m.threat && <div className="small muted">{t('gr.threatened', { move: m.threat[0] })}</div>}
       <div className="row wrap">
         {!finished && (
           <>
-            <button className="btn" onClick={onHint} disabled={retry.hints >= 2 || retry.state === 'checking'} title="First the piece to move, then the idea">
-              <Icon name="hint" size={16} /> {retry.hints ? 'Another hint' : 'Hint'}
+            <button className="btn" onClick={onHint} disabled={retry.hints >= 2 || retry.state === 'checking'} title={t('gr.hintTitle')}>
+              <Icon name="hint" size={16} /> {retry.hints ? t('gr.anotherHint') : t('gr.hintBtn')}
             </button>
             <button className="btn ghost" onClick={onReveal}>
-              <Icon name="eye" size={16} /> Show the move
+              <Icon name="eye" size={16} /> {t('gr.showMove')}
             </button>
           </>
         )}
         {finished && (
           <>
             <button className="btn primary" onClick={onPlay}>
-              <Icon name="play" size={16} /> Play it out vs Maia
+              <Icon name="play" size={16} /> {t('gr.playOut')}
             </button>
             <button className={`btn ${carded ? 'mine' : ''}`} onClick={onCard}>
-              <Icon name={carded ? 'check' : 'plus'} size={16} /> {carded ? 'In My mistakes' : 'Train this'}
+              <Icon name={carded ? 'check' : 'plus'} size={16} /> {carded ? t('gr.inMistakes') : t('gr.trainThis')}
             </button>
             <button className="btn ghost" onClick={onAgain}>
-              Again
+              {t('gr.again')}
             </button>
           </>
         )}
         <span className="spacer" />
         <button className="btn ghost" onClick={onStop}>
-          Done
+          {t('gr.done')}
         </button>
       </div>
     </div>

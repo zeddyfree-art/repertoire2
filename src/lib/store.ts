@@ -10,6 +10,7 @@ import { addCards, type MistakeCard } from './mistakes';
 import type { CheckResults } from './checkResults';
 import { gradeCard, syncCards } from './srs';
 import type { Grade } from 'ts-fsrs';
+import { t } from './i18n';
 
 export interface Profile {
   id: string;
@@ -333,7 +334,7 @@ export const useApp = create<AppState>()((set, get) => {
       if (!current) return;
       mapRep(entry.repId, () => restored(entry.before, current));
       set((s) => ({ undo: s.undo.slice(0, -1), redo: [...s.redo, { ...entry, before: current }] }));
-      get().showToast(`Undone: ${entry.label}`);
+      get().showToast(t('undo.undone', { label: entry.label }));
     },
 
     redoLast: () => {
@@ -343,7 +344,7 @@ export const useApp = create<AppState>()((set, get) => {
       if (!current) return;
       mapRep(entry.repId, () => restored(entry.before, current));
       set((s) => ({ redo: s.redo.slice(0, -1), undo: [...s.undo, { ...entry, before: current }] }));
-      get().showToast(`Redone: ${entry.label}`);
+      get().showToast(t('undo.redone', { label: entry.label }));
     },
 
     replaceData: (incoming) => {
@@ -646,7 +647,7 @@ export function exportBackup(data: AppData): string {
 export function parseBackup(text: string): AppData {
   const json = JSON.parse(text);
   if (json?.version !== 1 || !Array.isArray(json.profiles) || !Array.isArray(json.repertoires)) {
-    throw new Error('This is not a valid backup file for this app.');
+    throw new Error(t('ms.notBackup'));
   }
   return json as AppData;
 }

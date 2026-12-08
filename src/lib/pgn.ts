@@ -7,6 +7,7 @@ import { mergeNags, cleanNags } from './nags';
 import { edgeId, movesAt, reachable, ROOT, type EngineFlag, type RepMove, type Repertoire, type SrsCard } from './repertoire';
 import { State, syncCards } from './srs';
 import { cleanCommentText, commentShapesToTokens, mergeTokens, tokensToCommentShapes } from './shapes';
+import { t } from './i18n';
 
 export interface ImportOptions {
   /** What to do with an imported move of your own when the repertoire already has a different move
@@ -215,14 +216,13 @@ export function importGames(rep: Repertoire, games: Game<PgnNodeData>[], opts: I
   const times = (n: number) => (n > 1 ? ` (${n}×)` : '');
   for (const [kind, w] of warnings) {
     if (kind === 'pass')
-      errors.push(`${w.n} setup ${w.n === 1 ? 'line uses' : 'lines use'} a pass move ("--", how Chessable writes setups where the opponent does nothing); the moves after it were skipped`);
-    else if (kind === 'unreadable') errors.push(`Unreadable or illegal moves were skipped: ${w.examples.join(', ')}${w.n > w.examples.length ? ', …' : ''}${times(w.n)}`);
-    else if (kind === 'variant') errors.push(`Skipped ${w.n} ${w.n === 1 ? 'game' : 'games'} of another chess variant (${w.examples.join(', ')})`);
-    else if (kind === 'badstart') errors.push(`Skipped ${w.n} ${w.n === 1 ? 'game' : 'games'} with an invalid starting position`);
-    else if (kind === 'elsewhere')
-      errors.push(`Skipped ${w.n} ${w.n === 1 ? 'game' : 'games'} that start from a position that is not in your repertoire`);
+      errors.push(t('pgn.pass', { n: w.n }));
+    else if (kind === 'unreadable')
+      errors.push(t('pgn.unreadable', { moves: `${w.examples.join(', ')}${w.n > w.examples.length ? ', …' : ''}`, times: times(w.n) }));
+    else if (kind === 'variant') errors.push(t('pgn.variant', { n: w.n, names: w.examples.join(', ') }));
+    else errors.push(t(kind === 'badstart' ? 'pgn.badstart' : 'pgn.elsewhere', { n: w.n }));
   }
-  if (!games.length) errors.push('No PGN games found.');
+  if (!games.length) errors.push(t('pgn.none'));
 
   const changed = added > 0 || comments > 0 || drawings > 0 || symbols > 0;
   const next: Repertoire = changed ? { ...rep, positions, ...(notes ? { notes } : {}), ...(shapes ? { shapes } : {}), updatedAt: now } : rep;

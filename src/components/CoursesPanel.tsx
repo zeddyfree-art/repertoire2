@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Icon } from './Icon';
+import { t, useLang, type MessageKey } from '../lib/i18n';
 import { allSections, PUZZLE_GROUPS } from '../lib/endgames/curriculum';
 import { allMotifs } from '../lib/tactics/curriculum';
 import {
@@ -16,7 +17,7 @@ import {
   type CourseKind,
 } from '../lib/courses/courses';
 
-const KIND_LABEL: Record<CourseKind, string> = { endgames: 'Endgames', mates: 'Mating patterns', tactics: 'Tactics' };
+const KIND_LABEL: Record<CourseKind, MessageKey> = { endgames: 'co.endgames', mates: 'co.mates', tactics: 'co.tactics' };
 
 /** Lichess mating-pattern tests a mate chapter can join. */
 const MATE_TESTS = PUZZLE_GROUPS.filter((g) => g.id.startsWith('patterns')).flatMap((g) => g.tests);
@@ -45,14 +46,14 @@ export function CoursesPanel() {
       for (const f of Array.from(files)) {
         const c = importCourse(f.name, await f.text());
         if (!c.items.length) {
-          setError(`No positions found in ${f.name}.`);
+          setError(t('co.noPositions', { file: f.name }));
           continue;
         }
         await saveCourse(c);
         last = c.id;
       }
     } catch (e) {
-      setError(`Could not read the file: ${(e as Error).message}`);
+      setError(t('co.unreadable', { msg: (e as Error).message }));
     } finally {
       setBusy(false);
       if (input.current) input.current.value = '';
@@ -63,20 +64,16 @@ export function CoursesPanel() {
   return (
     <div className="stack" style={{ gap: 16 }}>
       <section className="card card-pad stack">
-        <h2 style={{ fontSize: 20 }}>Your own material</h2>
+        <h2 style={{ fontSize: 20 }}>{t('co.title')}</h2>
         <div className="small" style={{ lineHeight: 1.55 }}>
-          Import a course you own as a PGN file (Chessable, ChessMood, a book you typed in…). Its positions join the same training track:
-          endgame positions go into the endgame sections that fit their material and are judged by the tablebase, mating patterns go into the
-          pattern tests, your positions before the Lichess ones; tactics become bonus practice per motif under Tactics → Your courses (in the
-          author’s order, with their own reviews, no rating). The author’s line and text are shown after you have played a position.
+          {t('co.help')}
         </div>
         <div className="small muted">
-          Your courses stay in this browser. With Google Drive connected (Settings) they are also kept in your own Drive, so your other devices
-          get them too; they are never uploaded anywhere else.
+          {t('co.stay')}
         </div>
         <div className="row wrap" style={{ gap: 10 }}>
           <button className="btn primary" disabled={busy} onClick={() => input.current?.click()}>
-            <Icon name="upload" size={14} /> {busy ? 'Reading…' : 'Import a PGN file'}
+            <Icon name="upload" size={14} /> {busy ? t('co.reading') : t('co.import')}
           </button>
           <input ref={input} type="file" accept=".pgn,application/x-chess-pgn,text/plain" multiple hidden onChange={(e) => void onFiles(e.target.files)} data-testid="course-file" />
         </div>
@@ -107,24 +104,30 @@ function CourseCard({ course, open, onToggle, onReimport }: { course: Course; op
         <div style={{ flex: 1, minWidth: 0 }}>
           <h3 style={{ margin: 0 }}>{course.name}</h3>
           <div className="small muted">
-            {KIND_LABEL[course.kind]} · {puzzles} positions{lessons ? ` · ${lessons} text pages` : ''} · {course.chapters.length} chapters, {used} in the
-            track{course.skipped ? ` · ${course.skipped} unreadable, left out` : ''}
+            {t('co.summary', {
+              kind: t(KIND_LABEL[course.kind]),
+              n: puzzles,
+              pages: lessons ? t('co.pages', { n: lessons }) : '',
+              c: course.chapters.length,
+              used,
+              skipped: course.skipped ? t('co.skipped', { n: course.skipped }) : '',
+            })}
           </div>
         </div>
         <button className="btn sm" onClick={onToggle} aria-expanded={open}>
-          {open ? 'Close' : 'Where it goes'}
+          {open ? t('co.close') : t('co.where')}
         </button>
         {confirm ? (
           <>
             <button className="btn sm danger" onClick={() => void deleteCourse(course.id)}>
-              Delete it
+              {t('co.deleteIt')}
             </button>
             <button className="btn sm ghost" onClick={() => setConfirm(false)}>
-              Keep
+              {t('co.keep')}
             </button>
           </>
         ) : (
-          <button className="btn sm ghost" onClick={() => setConfirm(true)} title="Delete this course from this device (your scores stay)">
+          <button className="btn sm ghost" onClick={() => setConfirm(true)} title={t('co.deleteTitle')}>
             <Icon name="trash" size={13} />
           </button>
         )}
@@ -132,11 +135,10 @@ function CourseCard({ course, open, onToggle, onReimport }: { course: Course; op
       {needsReimport(course) && (
         <div className="feedback bad small row wrap" style={{ gap: 10, alignItems: 'center' }}>
           <span style={{ flex: 1, minWidth: 200 }}>
-            Imported with an older version: some puzzles start with the opponent’s mistake. Import the same file again on this device (or
-            let Google Drive bring the new copy); your chapters and scores stay.
+            {t('co.older')}
           </span>
           <button className="btn sm primary" onClick={onReimport}>
-            <Icon name="upload" size={13} /> Import again
+            <Icon name="upload" size={13} /> {t('co.again')}
           </button>
         </div>
       )}
@@ -146,27 +148,28 @@ function CourseCard({ course, open, onToggle, onReimport }: { course: Course; op
 }
 
 function Mapping({ course, onKind, onTarget }: { course: Course; onKind: (k: CourseKind) => void; onTarget: (i: number, t: ChapterTarget) => void }) {
-  const sectionTitle = useMemo(() => new Map(allSections().map((s) => [s.id, s.title])), []);
+  useLang();
+  const sectionTitle = new Map(allSections().map((s) => [s.id, s.title]));
   const options = (kind: CourseKind): { key: string; label: string }[] => {
     if (kind === 'endgames')
       return [
-        { key: 'endgames', label: 'Endgame path (by material)' },
-        { key: 'endgame-test', label: 'Endgame test (mixed)' },
-        { key: 'skip', label: 'Leave out' },
+        { key: 'endgames', label: t('co.egPath') },
+        { key: 'endgame-test', label: t('co.egTest') },
+        { key: 'skip', label: t('co.skip') },
       ];
     if (kind === 'mates')
       return [
-        ...MATE_TESTS.map((t) => ({ key: `mate:${t.theme}`, label: `Pattern test: ${t.title}` })),
-        { key: 'mate-new', label: 'New pattern test (this chapter)' },
-        { key: 'skip', label: 'Leave out' },
+        ...MATE_TESTS.map((mt) => ({ key: `mate:${mt.theme}`, label: t('co.patternTest', { title: mt.title }) })),
+        { key: 'mate-new', label: t('co.newPattern') },
+        { key: 'skip', label: t('co.skip') },
       ];
     return [
       ...allMotifs()
         .filter((m) => !m.course)
-        .map((m) => ({ key: `tactic:${m.theme}`, label: `Motif: ${m.name}` })),
-      { key: 'tactic-new', label: 'A chapter of its own' },
-      { key: 'tactic-test', label: 'Mixed test (motif not named)' },
-      { key: 'skip', label: 'Leave out' },
+        .map((m) => ({ key: `tactic:${m.theme}`, label: t('co.motif', { name: m.name }) })),
+      { key: 'tactic-new', label: t('co.own') },
+      { key: 'tactic-test', label: t('co.mixed') },
+      { key: 'skip', label: t('co.skip') },
     ];
   };
   const opts = options(course.kind);
@@ -174,11 +177,11 @@ function Mapping({ course, onKind, onTarget }: { course: Course; onKind: (k: Cou
   return (
     <div className="stack" style={{ gap: 10 }}>
       <label className="row small" style={{ gap: 8 }}>
-        <span className="muted">This course is about</span>
+        <span className="muted">{t('co.about')}</span>
         <select className="input" value={course.kind} onChange={(e) => onKind(e.target.value as CourseKind)}>
           {(Object.keys(KIND_LABEL) as CourseKind[]).map((k) => (
             <option key={k} value={k}>
-              {KIND_LABEL[k]}
+              {t(KIND_LABEL[k])}
             </option>
           ))}
         </select>
@@ -203,13 +206,13 @@ function Mapping({ course, onKind, onTarget }: { course: Course; onKind: (k: Cou
               <div style={{ minWidth: 0 }}>
                 <div className="course-map-title">{ch.title}</div>
                 <div className="small muted">
-                  {n} position{n === 1 ? '' : 's'}
-                  {items.length - n ? ` · ${items.length - n} text` : ''}
-                  {items.some((i) => i.test) ? ' · test' : ''}
+                  {t('co.positions', { n })}
+                  {items.length - n ? t('co.text', { n: items.length - n }) : ''}
+                  {items.some((i) => i.test) ? t('co.test') : ''}
                   {where ? ` → ${where}` : ''}
                 </div>
               </div>
-              <select className="input" value={known ? key : 'skip'} onChange={(e) => onTarget(ch.index, fromKey(e.target.value))} aria-label={`Where “${ch.title}” goes`}>
+              <select className="input" value={known ? key : 'skip'} onChange={(e) => onTarget(ch.index, fromKey(e.target.value))} aria-label={t('co.whereAria', { title: ch.title })}>
                 {opts.map((o) => (
                   <option key={o.key} value={o.key}>
                     {o.label}

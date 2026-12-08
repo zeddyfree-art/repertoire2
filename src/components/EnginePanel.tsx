@@ -1,5 +1,6 @@
 import { formatScore, whiteShare } from '../lib/engine';
 import type { Evaluation } from '../lib/evaluate';
+import { t, useLang } from '../lib/i18n';
 
 export function EvalBar({ evaluation, flipped }: { evaluation: Evaluation | null; flipped: boolean }) {
   const best = evaluation?.lines[0];
@@ -22,20 +23,21 @@ interface Props {
 }
 
 export function EnginePanel({ evaluation, enabled, onToggle, onPlay, onHover, startPly }: Props) {
+  useLang();
   return (
     <div className="stack" style={{ gap: 8 }}>
       <div className="row">
         <label className="row" style={{ gap: 6, cursor: 'pointer' }}>
           <input type="checkbox" checked={enabled} onChange={onToggle} />
-          Engine
+          {t('en.engine')}
         </label>
         <span className="spacer" />
         {enabled && evaluation && (
           <span className="faint small">
-            {evaluation.source === 'cloud' ? 'Lichess cloud' : 'Stockfish 19 (local)'} · depth {evaluation.depth}
+            {t(evaluation.source === 'cloud' ? 'en.cloud' : 'en.local')} · {t('en.depth', { n: evaluation.depth })}
           </span>
         )}
-        {enabled && !evaluation && <span className="faint small">thinking…</span>}
+        {enabled && !evaluation && <span className="faint small">{t('en.thinking')}</span>}
       </div>
       {enabled && evaluation && (
         <div>
@@ -60,8 +62,7 @@ export function EnginePanel({ evaluation, enabled, onToggle, onPlay, onHover, st
       )}
       {!enabled && (
         <div className="help">
-          Uses the Lichess cloud evaluation first (deep and instant). If there is none, Stockfish 19 runs locally in your
-          browser.
+          {t('en.help')}
         </div>
       )}
     </div>

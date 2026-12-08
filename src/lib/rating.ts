@@ -9,10 +9,12 @@
 // own; it is close to Lichess ratings but not the same.
 import type { PlayedGame } from './games';
 import type { TimeControl } from './clock';
+import { localized } from './i18n';
 
 export type RatingCategory = 'bullet' | 'blitz' | 'rapid' | 'classical';
 export const RATING_CATEGORIES: RatingCategory[] = ['bullet', 'blitz', 'rapid', 'classical'];
-export const CATEGORY_NAMES: Record<RatingCategory, string> = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid', classical: 'Classical' };
+/** The names of the tempos, in the app's language. */
+export const CATEGORY_NAMES = localized<RatingCategory>('cat');
 
 /** As on Lichess: the expected length of a game, minutes + 40 moves × the increment. Bullet under 3 minutes, blitz
  *  3–8, rapid 8–25, classical longer. */

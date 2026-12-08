@@ -8,9 +8,9 @@ import { cardFromMoment } from '../lib/mistakes';
 import { scopedRepsBoth, useScopeOf } from '../lib/repScope';
 import { useApp } from '../lib/store';
 import { Icon } from './Icon';
+import { rich, t } from '../lib/i18n';
 import type { Suggestion } from './GamesView';
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 const SHOWN = 3;
 
 /** Opens a position in Build, in the repertoire that has it. */
@@ -29,23 +29,23 @@ export function decideDeviation(d: Pick<Deviation, 'game' | 'ply' | 'key' | 'exp
   updateGame(d.game.id, (g) => ({ ...g, prepChoice: { ply: d.ply, choice, at: Date.now() } }));
   const undo = () => updateGame(d.game.id, (g) => ({ ...g, prepChoice: before }));
   if (choice === 'forgot' && d.repId) {
-    updateRep(d.repId, (r) => makeDue(r, d.key, d.expected), 'card due today', { undoable: false });
-    showToast(`${d.expected.join(' / ')} comes back in today’s training`, { label: 'Undo', run: undo });
-  } else showToast('Noted: played on purpose', { label: 'Undo', run: undo });
+    updateRep(d.repId, (r) => makeDue(r, d.key, d.expected), t('ga.cardDue'), { undoable: false });
+    showToast(t('ga.backToday', { moves: d.expected.join(' / ') }), { label: t('tr.undo'), run: undo });
+  } else showToast(t('ga.noted'), { label: t('tr.undo'), run: undo });
 }
 
 /** The three answers to "you left your repertoire here". */
 export function DeviationButtons({ d }: { d: Deviation }) {
   return (
     <div className="row wrap" style={{ gap: 6 }}>
-      <button className="btn sm" onClick={() => decideDeviation(d, 'forgot')} title="Your repertoire move comes back in today's training">
-        Forgot it
+      <button className="btn sm" onClick={() => decideDeviation(d, 'forgot')} title={t('ga.forgotTitle')}>
+        {t('ga.forgot')}
       </button>
-      <button className="btn sm" onClick={() => decideDeviation(d, 'deliberate')} title="You chose another move on purpose: nothing to train">
-        On purpose
+      <button className="btn sm" onClick={() => decideDeviation(d, 'deliberate')} title={t('ga.purposeTitle')}>
+        {t('ga.purpose')}
       </button>
-      <button className="btn sm ghost" onClick={() => buildAt(d.line, d.repId)} title="Open the position in Build, to add your move or change the line">
-        <Icon name="board" size={14} /> Change repertoire
+      <button className="btn sm ghost" onClick={() => buildAt(d.line, d.repId)} title={t('ga.changeTitle')}>
+        <Icon name="board" size={14} /> {t('ga.change')}
       </button>
     </div>
   );
@@ -85,15 +85,15 @@ export function GameActions({
   const addLearnable = () => {
     const cards = learnable.map((s) => cardFromMoment(s.game, s.moment, s.game.analysis?.maiaRating ?? profiles.find((p) => p.id === s.game.profileId)?.rating));
     const added = useApp.getState().addMistakes(cards);
-    useApp.getState().showToast(`${plural(added, 'card')} added to Train → My mistakes`);
+    useApp.getState().showToast(t('ga.added', { n: added }));
   };
 
   return (
     <div className="card card-pad stack game-actions" style={{ gap: 12 }}>
-      <h3>What your games ask of you</h3>
+      <h3>{t('ga.title')}</h3>
       {deviations.length > 0 && (
         <section className="stack" style={{ gap: 8 }}>
-          <b className="small">Where you left your repertoire ({deviations.length})</b>
+          <b className="small">{t('ga.left', { n: deviations.length })}</b>
           {(allDev ? deviations : deviations.slice(0, SHOWN)).map((d) => (
             <div key={d.game.id} className="action-row stack">
               <div className="small">
@@ -101,10 +101,10 @@ export function GameActions({
                   {moveNo(d.ply)}
                   {d.played}
                 </b>{' '}
-                instead of {d.expected.map((e) => `${moveNo(d.ply)}${e}`).join(' or ')}
+                {t('ga.instead', { moves: d.expected.map((e) => `${moveNo(d.ply)}${e}`).join(t('ga.or')) })}
                 <span className="faint"> · {gameLabel(d.game)}</span>{' '}
                 <a href="#" onClick={(e) => (e.preventDefault(), useApp.getState().openGame(d.game.id))}>
-                  open
+                  {t('ga.open')}
                 </a>
               </div>
               <DeviationButtons d={d} />
@@ -112,14 +112,14 @@ export function GameActions({
           ))}
           {deviations.length > SHOWN && (
             <button className="btn sm ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setAllDev((x) => !x)}>
-              {allDev ? 'Show fewer' : `Show all ${deviations.length}`}
+              {allDev ? t('ga.fewer') : t('ga.all', { n: deviations.length })}
             </button>
           )}
         </section>
       )}
       {toPrepare.length > 0 && (
         <section className="stack" style={{ gap: 8 }}>
-          <b className="small">Replies to prepare ({toPrepare.length})</b>
+          <b className="small">{t('ga.prepare', { n: toPrepare.length })}</b>
           {(allPrep ? toPrepare : toPrepare.slice(0, SHOWN)).map((u) => (
             <div key={`${u.key}|${u.played}`} className="action-row row wrap">
               <span className="small" style={{ flex: 1, minWidth: 180 }}>
@@ -127,17 +127,17 @@ export function GameActions({
                   {moveNo(u.ply)}
                   {u.played}
                 </b>{' '}
-                <span className="muted">after {u.line.length ? lastMoves(u.line) : 'the start'}</span>
-                <span className="faint"> · {plural(u.count, 'game')}</span>
+                <span className="muted">{t('ga.after', { moves: u.line.length ? lastMoves(u.line) : t('ga.start') })}</span>
+                <span className="faint"> · {t('ga.games', { n: u.count })}</span>
               </span>
-              <button className="btn sm" onClick={() => buildAt([...u.line, u.played], u.repId)} title="Open this position in Build to prepare your answer">
-                <Icon name="board" size={14} /> Prepare
+              <button className="btn sm" onClick={() => buildAt([...u.line, u.played], u.repId)} title={t('ga.prepTitle')}>
+                <Icon name="board" size={14} /> {t('ga.prepBtn')}
               </button>
             </div>
           ))}
           {toPrepare.length > SHOWN && (
             <button className="btn sm ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setAllPrep((x) => !x)}>
-              {allPrep ? 'Show fewer' : `Show all ${toPrepare.length}`}
+              {allPrep ? t('ga.fewer') : t('ga.all', { n: toPrepare.length })}
             </button>
           )}
         </section>
@@ -145,16 +145,16 @@ export function GameActions({
       {suggestions.length > 0 && (
         <section className="row wrap" style={{ gap: 8 }}>
           <span className="small" style={{ flex: 1, minWidth: 200 }}>
-            <b>Mistakes to learn:</b> {plural(suggestions.length, 'mistake')} from your games could become training cards
-            {learnable.length ? `, ${learnable.length} of them learnable at your level` : ''}.
+            {rich('ga.mistakes', { n: suggestions.length })}
+            {learnable.length ? t('ga.learnable', { n: learnable.length }) : ''}.
           </span>
           {learnable.length > 0 && (
-            <button className="btn sm primary" onClick={addLearnable} title="The mistakes players at your level can learn to avoid (Maia's estimate)">
-              <Icon name="plus" size={14} /> Add {learnable.length}
+            <button className="btn sm primary" onClick={addLearnable} title={t('ga.learnTitle')}>
+              <Icon name="plus" size={14} /> {t('ga.add', { n: learnable.length })}
             </button>
           )}
           <button className="btn sm" onClick={onChoose}>
-            Choose…
+            {t('ga.choose')}
           </button>
         </section>
       )}

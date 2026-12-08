@@ -11,6 +11,7 @@
 //   left or a back rank has thinned out; the endgame when at most 6 are left.
 // Chess.com's "Miss" is added: a mistake right after the opponent's mistake, which gives the chance back.
 import type { Side } from './chess';
+import { localized, t } from './i18n';
 
 /** Bump to re-analyse games analysed by an older version of this code. */
 export const ANALYSIS_VERSION = 1;
@@ -56,12 +57,7 @@ export interface GameAnalysis {
 
 export type Judgment = 'inaccuracy' | 'mistake' | 'blunder';
 
-export const JUDGMENT_NAMES: Record<Judgment | MomentKind, string> = {
-  inaccuracy: 'Inaccuracy',
-  mistake: 'Mistake',
-  blunder: 'Blunder',
-  miss: 'Miss',
-};
+export const JUDGMENT_NAMES = localized<Judgment | MomentKind>('jd');
 
 export const JUDGMENT_SYMBOLS: Record<Judgment, string> = { inaccuracy: '?!', mistake: '?', blunder: '??' };
 
@@ -153,6 +149,8 @@ export function accuracy(evals: readonly number[], side: Side, include: (ply: nu
 export type Phase = 'opening' | 'middlegame' | 'endgame';
 
 export const PHASES: Phase[] = ['opening', 'middlegame', 'endgame'];
+/** The names of the phases, in the app's language. */
+export const PHASE_NAMES = localized<Phase>('phase');
 
 function boardOf(key: string): string[] {
   const rows = key.split(' ')[0].split('/');
@@ -304,29 +302,25 @@ export function explainMoment(
   const best = m.best[0];
   const swing = `${formatEval(m.bestEval)} → ${formatEval(m.playedEval)}`;
   if (m.kind === 'miss' && ctx.previous) {
-    out.push(`Your opponent's ${moveNo(m.ply - 1)}${ctx.previous} was a mistake, and ${no}${best} would have punished it. ${no}${ctx.played} let the chance go (${swing}).`);
+    out.push(t('ex.miss', { prev: `${moveNo(m.ply - 1)}${ctx.previous}`, best: `${no}${best}`, played: `${no}${ctx.played}`, swing }));
   } else if (m.threat?.length) {
     // A capture or check is a threat; a quiet move is a plan (like …f6 closing a file).
     const forcing = /[x+#]/.test(m.threat[0]);
-    out.push(
-      `Your opponent ${forcing ? 'was threatening' : 'was about to play'} ${moveNo(m.ply + 1)}${m.threat[0]}, and ${no}${ctx.played} did not ${forcing ? 'stop' : 'prevent'} it (${swing}). Better was ${no}${best}.`,
-    );
+    out.push(t(forcing ? 'ex.threat' : 'ex.plan', { threat: `${moveNo(m.ply + 1)}${m.threat[0]}`, played: `${no}${ctx.played}`, swing, best: `${no}${best}` }));
   } else {
-    out.push(
-      `${no}${ctx.played} ${m.kind === 'blunder' ? 'threw away a lot' : m.kind === 'inaccuracy' ? 'let part of your advantage go' : 'gave away part of your position'} (${swing}). Better was ${no}${best}.`,
-    );
+    out.push(t(m.kind === 'blunder' ? 'ex.blunder' : m.kind === 'inaccuracy' ? 'ex.inaccuracy' : 'ex.mistake', { played: `${no}${ctx.played}`, swing, best: `${no}${best}` }));
   }
-  if (m.reply?.length && !m.threat?.length) out.push(`After ${ctx.played}, the strongest answer is ${moveNo(m.ply + 1)}${m.reply.slice(0, 3).join(' ')}.`);
-  if (m.best.length > 1) out.push(`${m.best.slice(1).join(' and ')} ${m.best.length > 2 ? 'were' : 'was'} fine too.`);
+  if (m.reply?.length && !m.threat?.length) out.push(t('ex.reply', { played: ctx.played, reply: `${moveNo(m.ply + 1)}${m.reply.slice(0, 3).join(' ')}` }));
+  if (m.best.length > 1) out.push(t('ex.fineToo', { moves: m.best.slice(1).join(t('ex.and')), n: m.best.length - 1 }));
   if (m.maia && ctx.rating) {
     const share = pct(m.maia.best);
     const rating = Math.round(ctx.rating / 50) * 50;
     out.push(
       m.maia.best >= LEARNABLE
-        ? `About ${share} of players around ${rating} find ${best} here: worth learning.`
+        ? t('ex.learnable', { share, rating, best })
         : m.threat?.length
-          ? `Only ${share} of players around ${rating} find ${best}; the lesson here is to see ${moveNo(m.ply + 1)}${m.threat[0]} coming.`
-          : `Only ${share} of players around ${rating} find ${best}: more an engine move than something to drill.`,
+          ? t('ex.seeThreat', { share, rating, best, threat: `${moveNo(m.ply + 1)}${m.threat[0]}` })
+          : t('ex.engine', { share, rating, best }),
     );
   }
   return out;
