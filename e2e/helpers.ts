@@ -24,6 +24,22 @@ export async function start(page: Page, rep?: { name: string; side?: 'white' | '
 export const go = (page: Page, view: 'Overview' | 'Build' | 'Tree' | 'Train' | 'Play' | 'Check' | 'Games') =>
   page.locator(`nav.nav button[title="${view === 'Overview' ? 'Home' : view}"]`).click();
 
+/** WCAG contrast ratio between the text colour and the background colour of the first element matching `selector`. */
+export async function textContrast(page: Page, selector: string) {
+  return page.locator(selector).first().evaluate((el) => {
+    const style = getComputedStyle(el);
+    const luminance = (css: string) => {
+      const [r, g, b] = css.match(/[\d.]+/g)!.slice(0, 3).map((v) => {
+        const c = Number(v) / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const [hi, lo] = [luminance(style.color), luminance(style.backgroundColor)].sort((a, b) => b - a);
+    return (hi + 0.05) / (lo + 0.05);
+  });
+}
+
 /** Plays a move on the board by tapping (or clicking) its two squares. */
 export async function move(page: Page, from: string, to: string, board = page.locator('cg-board').first()) {
   const box = (await board.boundingBox())!;
